@@ -28,5 +28,19 @@ changes a prompt in place, and **+ Add your own prompt** keeps your own giga pro
 `explorer/prompts/custom.json` on your machine. Results go to `explorer/data/` (gitignored), in the formats in
 [docs/SCHEMA.md](docs/SCHEMA.md), and the console's Relatives, Sources and Photos tabs show them.
 
+**Skills.** Fifteen Claude Code skills (interview transcriber, document ingest, timeline, records and archives,
+published sources, archive open book, photo labeler, Familypedia, chapter dossier, chapter writer, book builder, memoir
+style guide, agentic outreach, inbox ingest and Lineage sync) live in `explorer/.claude/skills/<name>/SKILL.md`, indexed
+for the console in `prompts/skills.json`. Claude Code started in `explorer/` loads them on its own, and `/familypedia`
+and the rest run them directly. The **Skills** tab has **Use skill** (copies a ready-made request), **Run now** (starts
+`claude -p <request> --permission-mode acceptEdits` in `explorer/`, streams the log from `data/runs/`, with Stop; needs
+the `claude` CLI), **Show skill**, **Edit** (writes the real `SKILL.md`; **Reset to original** restores it from git) and
+**+ New skill**.
+
+**Connections.** The **Connections** tab (`prompts/connections.json`) covers Google Cloud, Drive, Gmail, Google Photos,
+GitHub, Vercel and the Claude Code CLI: which steps need each, the console pages, a connect prompt, and a status that only
+checks that a sign-in exists (tokens stay in `~/.config/lineage-explorer/`, never returned or printed). Every `/api/`
+request needs the page's per-process token, and POSTs a localhost Origin and a JSON body.
+
 A standalone copy lives at [Verafyai/lineage-explorer](https://github.com/Verafyai/lineage-explorer); this folder is
 the source.

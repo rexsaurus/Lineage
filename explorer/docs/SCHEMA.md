@@ -20,6 +20,11 @@ data/
   outreach/requests.json  requests to archives (Step 8)
   leads/                <person id>.json and .md (Step 8)
   exports/family.ged
+  timeline.json         dated events, with how each date was worked out (timeline-organizer skill)
+  book/dossiers/        <person id>/ research memory per chapter (chapter-dossier skill)
+  book/chapters/        NN-<person id>.md (chapter-writer skill)
+  outreach/replies/     R<n>-<date>.md, the replies as they arrive (inbox-ingest skill)
+  runs/                 logs of the console's Run now buttons
 ```
 
 ## index.json
@@ -145,3 +150,16 @@ note, tree-export, web, other.
 ```
 
 `status` is draft, approved, sent, answered, dormant or closed.
+
+## timeline.json
+
+```json
+{"events": [
+  {"id": "E001", "date": "1923", "date_display": "about 1923", "precision": "derived",
+   "date_basis": "age 23 in S014 [00:12:40] + born 1900 (S001)", "event": "Thomas Ashby moves to Sacramento.",
+   "people": ["thomas-ashby"], "place": "Sacramento, California", "sources": ["S014", "S001"],
+   "confidence": "probable", "conflicts": ""}
+]}
+```
+
+`precision` is exact, year, approx, decade, derived or unknown. Event ids never change.
