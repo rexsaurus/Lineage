@@ -25,17 +25,25 @@ you want your own copy to change.
 ### 1. Paste this into Claude Code
 
 ```text
-Find the open-source Lineage project at https://github.com/rexsaurus/Lineage (or my fork of it) and set it up for me:
-clone it into ~/Lineage (ask me if I want another folder), read its README and CLAUDE.md, check what it needs
-(Python 3.11 or newer, Typst, ffmpeg) and tell me before installing anything system-wide, run `make install`, then
-start the setup console with `make explorer` and open http://localhost:8787 in my browser. Also start the demo
-dashboard with `make demo`, so I can see what a finished lineage looks like. Tell me when both are running and what
-to do first.
+Set up the setup console for Lineage on my machine and open it. Run these, starting
+the server in the background:
+
+cd ~
+git clone https://github.com/Verafyai/lineage-explorer
+cd lineage-explorer
+python3 serve.py
+
+Then open http://localhost:8787 in my browser, read README.md and CLAUDE.md,
+and walk me through Step 1, one screen at a time. (If I'd rather have my own
+copy to change, fork the repo to my GitHub account first and clone my fork.)
 ```
 
-Claude clones it, installs it, and opens two things: the **setup console** (http://localhost:8787), nine guided steps
-from a pile of material to a published family record, and the **demo dashboard** (http://127.0.0.1:8777), an invented
-family showing where you'll end up.
+Claude clones the console and opens it at http://localhost:8787: nine guided steps from a pile of material to a
+published family record. It is the same console as [`explorer/`](explorer/) in this repo (`make explorer`). Want the
+full platform too? Clone this repo and run `make install && make demo` to see a finished lineage, an invented
+family, at http://127.0.0.1:8777.
+
+The walkthrough, with a click-through deck: [Setting Up Your Personal Lineage Instance](https://www.rexstjohn.com/writing/setting-up-your-personal-lineage-instance).
 
 ### 2. Click through the setup
 
