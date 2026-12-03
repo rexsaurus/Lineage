@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "title": "Skills Claude Code loads on its own",
+  "intro": "Each skill is a set of standing instructions for one job, kept in .claude/skills/<name>/SKILL.md. Claude Code reads them automatically when you work in this folder and picks the right one when the job comes up. Use a skill from here to hand Claude a ready-made request, run it now, or read and change its instructions.",
+  "skills": [
+    {
+      "id": "interview-transcriber",
+      "name": "Interview transcriber",
+      "summary": "Turns a recorded interview into a timestamped, speaker-labelled transcript filed as a source, and pulls out every relative, date and record it mentions.",
+      "when": "You have a recording of a relative talking, or an old transcript that needs cleaning up and citing.",
+      "inputs": [
+        {"key": "recording", "label": "The recording or transcript", "placeholder": "~/Desktop/Family archive/interview-2019.m4a", "empty": "the recording I give you (ask me for it)"}
+      ],
+      "trigger": "Use the interview-transcriber skill to transcribe {{recording}}, file it as a source, and add everyone and everything it mentions to the relatives index.",
+      "steps": ["scan"]
+    },
+    {
+      "id": "document-ingest",
+      "name": "Document ingest",
+      "summary": "Scans and transcribes a file or a folder of them into the artifacts, the sources tree and the relatives index, every fact cited.",
+      "when": "You add a certificate, letter, census page, obituary or a whole folder, or want to know what a document says.",
+      "inputs": [
+        {"key": "document", "label": "File or folder", "placeholder": "~/Desktop/Family archive/Thomas", "empty": "the file or folder I give you (ask me for it)"}
+      ],
+      "trigger": "Use the document-ingest skill to scan and transcribe {{document}} into my sources and relatives. Show me the first three sources before doing the rest.",
+      "steps": ["scan"]
+    },
+    {
+      "id": "timeline-organizer",
+      "name": "Timeline organizer",
+      "summary": "One sourced timeline, with relative dates resolved and the arithmetic shown, hedges kept and conflicts flagged.",
+      "when": "Before writing a page or chapter, or whenever you want to see a life in order.",
+      "inputs": [
+        {"key": "relative", "label": "Relative (or leave empty for the whole family)", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the whole family"}
+      ],
+      "trigger": "Use the timeline-organizer skill to build or update the timeline for {{relative}}.",
+      "steps": ["tree", "book"]
+    },
+    {
+      "id": "records-archives",
+      "name": "Records and archives",
+      "summary": "Which records should exist for a relative, which the family holds, and which archive holds the rest, each gap filed as a lead.",
+      "when": "You want to know what's missing for someone and where to look, before any outreach.",
+      "inputs": [
+        {"key": "relative", "label": "Relative", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the relative I name (ask me which one)"}
+      ],
+      "trigger": "Use the records-archives skill to survey the records for {{relative}}: what we hold, what should exist, and who holds it. File every gap as a lead.",
+      "steps": ["tree", "outreach"]
+    },
+    {
+      "id": "published-sources",
+      "name": "Published sources",
+      "summary": "Searches books, newspapers, directories and open indexes for a relative, checks the rights, and ingests what it finds with page citations.",
+      "when": "You want a relative found in print, or you have a county history or newspaper to add.",
+      "inputs": [
+        {"key": "relative", "label": "Relative", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the relative I name (ask me which one)"}
+      ],
+      "trigger": "Use the published-sources skill to search books, newspapers and open indexes for {{relative}}, and ingest what you find with page citations.",
+      "steps": ["scan", "outreach"]
+    },
+    {
+      "id": "archive-open-book",
+      "name": "Archive open book",
+      "summary": "Downloads an open archive.org book as a PDF into the books index, and refuses lending-library items.",
+      "when": "You've found a county history, yearbook or directory on archive.org and want a copy.",
+      "inputs": [
+        {"key": "item", "label": "archive.org link or identifier", "placeholder": "https://archive.org/details/historyofperthco00…", "empty": "the archive.org item I give you (ask me for it)"}
+      ],
+      "trigger": "Use the archive-open-book skill to download {{item}} if it is open, catalogue it in the books index, and find the pages that mention the family.",
+      "steps": ["outreach"]
+    },
+    {
+      "id": "photo-labeler",
+      "name": "Photo labeler",
+      "summary": "Gathers and de-duplicates the photos, labels who, where and when with the evidence for each, makes albums and sets portraits.",
+      "when": "You add photos, want to know who's in one, or want the gallery tidied.",
+      "inputs": [
+        {"key": "photofolder", "label": "Photos folder (optional)", "placeholder": "~/Desktop/Family archive/Photos", "empty": "my material folders and data/artifacts.json"}
+      ],
+      "trigger": "Use the photo-labeler skill to gather, de-duplicate and label the photos in {{photofolder}}, then make albums and set portraits. Show me three labelled photos first.",
+      "steps": ["photos"]
+    },
+    {
+      "id": "familypedia",
+      "name": "Familypedia",
+      "summary": "A Wikipedia-style article for one relative, every sentence footnoted, conflicts side by side, family stories labelled.",
+      "when": "You want a relative's page written, or refreshed after new sources came in.",
+      "inputs": [
+        {"key": "relative", "label": "Relative", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the relative I name (ask me which one)"}
+      ],
+      "trigger": "Use the familypedia skill to write or update the Familypedia page for {{relative}}.",
+      "steps": ["familypedia"]
+    },
+    {
+      "id": "chapter-dossier",
+      "name": "Chapter dossier",
+      "summary": "The research memory for one relative's chapter: instructions, every search, every source, the evidence and the lessons.",
+      "when": "Before and while researching a chapter, or when you give an instruction about one.",
+      "inputs": [
+        {"key": "relative", "label": "Relative", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the relative I name (ask me which one)"}
+      ],
+      "trigger": "Use the chapter-dossier skill to open (or update) the chapter dossier for {{relative}} and tell me what it already holds and what's missing.",
+      "steps": ["book"]
+    },
+    {
+      "id": "chapter-writer",
+      "name": "Chapter writer",
+      "summary": "A chapter per relative: ten pages unless the material is thin, every fact sourced, the service record as the spine, lore labelled, bridges held for approval.",
+      "when": "You want a relative's chapter written or revised.",
+      "inputs": [
+        {"key": "relative", "label": "Relative", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the relative I name (ask me which one)"}
+      ],
+      "trigger": "Use the chapter-writer skill to write the book chapter for {{relative}}, following the memoir-style-guide skill. Hold every bridge for my approval.",
+      "steps": ["book"]
+    },
+    {
+      "id": "book-builder",
+      "name": "Book builder",
+      "summary": "Assembles the chapters into the family book: order, front matter, plates, sources, index and a print-ready PDF, with preflight checks.",
+      "when": "You want the book built or rebuilt, or to know what's left before it's finished.",
+      "inputs": [
+        {"key": "booktitle", "label": "Book title", "placeholder": "The Ashbys of Mapleton", "empty": "a title I choose (suggest three)"}
+      ],
+      "trigger": "Use the book-builder skill to report the book's status, then build {{booktitle}} from the approved chapters and run the preflight checks.",
+      "steps": ["book"]
+    },
+    {
+      "id": "memoir-style-guide",
+      "name": "Memoir style guide",
+      "summary": "The voice, quotation, sourcing and mechanics rules for every piece of prose about the family.",
+      "when": "Writing or checking any chapter, article, caption or update.",
+      "inputs": [
+        {"key": "draft", "label": "Draft to check", "placeholder": "data/book/chapters/03-thomas-ashby.md", "empty": "the draft I name (ask me which one)"}
+      ],
+      "trigger": "Use the memoir-style-guide skill to check {{draft}} and list every problem with its line and a suggested fix.",
+      "steps": ["updates", "book"]
+    },
+    {
+      "id": "agentic-outreach",
+      "name": "Agentic outreach",
+      "summary": "Locates every source for a relative, works out what's missing, finds who holds it and drafts a request to each archive. Shows you every email before anything is sent.",
+      "when": "You want records requested from archives for a relative.",
+      "inputs": [
+        {"key": "relative", "label": "Relative", "placeholder": "Start typing a name", "autocomplete": "relatives", "empty": "the relative I name (ask me which one; suggest the direct ancestor with the most missing records)"}
+      ],
+      "trigger": "Use the agentic-outreach skill for {{relative}}: locate every source we hold, find what's missing and who holds it, and draft a request to each archive. Show me every email before anything is sent.",
+      "steps": ["outreach"]
+    },
+    {
+      "id": "inbox-ingest",
+      "name": "Inbox ingest",
+      "summary": "Scans the inbox for research replies, files and indexes what came back, updates every record and view, and drafts thank-yous.",
+      "when": "An archive or researcher has replied, or you want the inbox checked for inbound research.",
+      "inputs": [],
+      "trigger": "Use the inbox-ingest skill to scan my inbox for replies to research requests and other inbound research, file and index everything, update every record and view, ask me before chasing new sources, and draft thank-yous.",
+      "steps": ["outreach"]
+    },
+    {
+      "id": "lineage-sync",
+      "name": "Lineage sync",
+      "summary": "The data is the one source: checks it, then rebuilds only the views a change touches.",
+      "when": "After any change to the data, or when you say sync, refresh or rebuild.",
+      "inputs": [],
+      "trigger": "Use the lineage-sync skill: check the data in data/ for problems, rebuild every view the latest changes touch, and report what each view did.",
+      "steps": ["establish", "updates", "deploy"]
+    }
+  ]
+}
