@@ -173,3 +173,43 @@ h3.album{font-size:21px;margin:22px 0 10px}
 .editor textarea:focus{outline:2px solid var(--clay);outline-offset:1px}
 .hint{font-weight:400;color:var(--ink-3)}
 .addrow{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+
+/* Skills and connections */
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.chips .ct{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3);margin-right:2px}
+.chips .ct:not(:first-child){margin-left:8px}
+.chip{font-size:13px;text-decoration:none;color:var(--ink-2);border:1px solid var(--line);background:#fff;border-radius:20px;padding:3px 11px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip:hover{border-color:var(--clay);color:var(--ink)}
+.chip.need{background:var(--sand)}
+.skill.card,.conn.card{padding:22px 24px 20px;scroll-margin-top:80px}
+.skill.is-next,.conn.is-next{border-color:var(--clay);box-shadow:0 0 0 3px rgba(201,111,74,.10)}
+.skhead{margin-bottom:6px}
+.skhead h3{font-size:23px;margin:0;letter-spacing:-.3px}
+.sksum{margin:0 0 8px;color:var(--ink);max-width:76ch}
+.skwhen{margin:0 0 12px;color:var(--ink-2);font-size:14.2px;max-width:76ch}
+.skwhen b{font-weight:600}
+.slash,.hint code,.tip code,.note code{font-family:var(--mono);font-size:12.4px;background:var(--sand);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink-2)}
+.trig{white-space:pre-wrap;word-wrap:break-word;font-family:var(--sans);font-size:14px;line-height:1.55;background:#FBF9F4;border:1px solid var(--line);margin:0 0 12px !important;padding:10px 12px !important}
+.trig mark{background:#FBF4E4;color:#8A6418;border-radius:4px;padding:0 3px}
+.trig .filled{background:#EAF3EB;color:#2F5A35;border-radius:4px;padding:0 3px}
+.actions .hint{font-size:13px}
+.skillmd{white-space:pre-wrap;word-wrap:break-word;font-family:var(--mono);font-size:12.6px;line-height:1.6;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0;max-height:560px;overflow:auto}
+.editor input[type=text]{margin-bottom:2px}
+.editor textarea.ed-text[spellcheck=false]{font-family:var(--mono);font-size:12.8px}
+.btn[disabled]{opacity:.45;cursor:default}
+.runbox{margin-top:14px;background:var(--ink);color:#EDE6DA;border-radius:10px;padding:12px 14px}
+.runbox .rt{font-weight:600}
+.runbox .hint{color:#A49C90;font-size:12.4px;margin-top:6px}
+.runbox .btn.ghost{color:#EDE6DA;border-color:#4A443C}
+.runbox .btn.ghost:hover{background:#312C26}
+.runbox .note{color:var(--ink)}
+.runbox:has(.note){background:transparent;padding:0}
+.runlog{white-space:pre-wrap;word-wrap:break-word;font-family:var(--mono);font-size:12.6px;line-height:1.55;margin:10px 0 0;max-height:340px;overflow:auto;background:#24211D;border-radius:8px;padding:10px 12px}
+@media (max-width:720px){
+  .skhead h3{font-size:20px}
+  .skill.card,.conn.card{padding:18px 16px}
+  .overview{grid-template-columns:1fr}
+}
+.cdetail{margin:-6px 0 12px;font-size:13px;color:var(--ink-3)} .cdetail:empty{display:none}
+.tabs a.external{color:#E9A585}
+.tabs a.external:hover{color:#fff}

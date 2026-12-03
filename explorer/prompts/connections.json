@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "title": "Connect your accounts, once",
+  "intro": "Some steps need an account: Google Drive for your private copy, Gmail for outreach, Vercel for your site. Each card says which steps need it, links to the exact pages, and has a prompt that walks you through it one screen at a time. You sign in yourself. Keys and tokens are kept outside this repo, in ~/.config/lineage-explorer/, and are never printed. The status only checks that a connection exists; it never reads or shows a secret.",
+  "connections": [
+    {
+      "id": "google-cloud",
+      "name": "Google Cloud Console project",
+      "short": "Google Cloud",
+      "summary": "A private Google Cloud project with an OAuth consent screen and a Desktop OAuth client. Drive and Gmail both sign in through it.",
+      "why": "Needed by Step 1, and by everything that uses Drive or Gmail.",
+      "steps": [
+        "establish"
+      ],
+      "links": [
+        {
+          "label": "Create a project",
+          "url": "https://console.cloud.google.com/projectcreate"
+        },
+        {
+          "label": "OAuth consent screen",
+          "url": "https://console.cloud.google.com/apis/credentials/consent"
+        },
+        {
+          "label": "Credentials (OAuth client)",
+          "url": "https://console.cloud.google.com/apis/credentials"
+        }
+      ],
+      "prompt": "Walk me through setting up a Google Cloud Console project for Lineage Explorer, one screen at a time, and wait for me at each step that needs me. I sign in myself; never ask for my password.\n\n1. Create (or pick) a project named \"Lineage Explorer\" at https://console.cloud.google.com/projectcreate.\n2. OAuth consent screen (https://console.cloud.google.com/apis/credentials/consent): user type External, publishing status Testing, app name \"Lineage Explorer\", and add me as the only test user.\n3. Credentials (https://console.cloud.google.com/apis/credentials): Create credentials → OAuth client ID → Desktop app. Download its JSON.\n4. Move the downloaded file to ~/.config/lineage-explorer/credentials.json (create the folder with permissions 700, the file 600). It must never be inside this repo; check that git status shows nothing new.\n5. Confirm the file exists and is valid JSON with an \"installed\" client, without printing its contents. Tell me it's done and that the Connections tab will now show it as connected.",
+      "check": "google-cloud"
+    },
+    {
+      "id": "drive",
+      "name": "Google Drive",
+      "short": "Drive",
+      "summary": "Your private research folder on Drive, shared with no one: the originals, photos, books and indexes.",
+      "why": "Needed by Step 1 (the folder), Step 2 (reading your material) and Step 5 (photos).",
+      "steps": [
+        "establish",
+        "scan",
+        "photos"
+      ],
+      "links": [
+        {
+          "label": "Enable the Drive API",
+          "url": "https://console.cloud.google.com/apis/library/drive.googleapis.com"
+        },
+        {
+          "label": "Google Drive",
+          "url": "https://drive.google.com/"
+        }
+      ],
+      "prompt": "Connect Google Drive for Lineage Explorer, one step at a time, waiting for me where you need me. I sign in myself.\n\n1. Make sure ~/.config/lineage-explorer/credentials.json exists (the Google Cloud Console project connection). If not, stop and tell me to do that connection first.\n2. Enable the Google Drive API on that project: https://console.cloud.google.com/apis/library/drive.googleapis.com.\n3. Write scripts/drive.py (list, download, upload, create folder) using the Google API client. It signs in once in my browser and stores its token at ~/.config/lineage-explorer/drive-token.json (permissions 600), never in the repo. Tell me what you'll install before installing it.\n4. Authorise: run the sign-in and let me approve it in the browser.\n5. Create the private folder \"Lineage Explorer\" (shared with no one) with subfolders Artifacts, Photos, Books and Indexes, unless it already exists, and record its id and link in data/index.json.\n6. Test it by listing that folder. Report the folder link. Never print the token.",
+      "check": "drive"
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "short": "Gmail",
+      "summary": "Lets outreach save requests to archives as drafts in your Gmail, and lets inbox ingest find the replies. Drafts only, unless you say send.",
+      "why": "Needed by Step 8 (outreach, replies and the inbox scan) and Step 6 (the weekly update).",
+      "steps": [
+        "updates",
+        "outreach"
+      ],
+      "links": [
+        {
+          "label": "Enable the Gmail API",
+          "url": "https://console.cloud.google.com/apis/library/gmail.googleapis.com"
+        },
+        {
+          "label": "Gmail drafts",
+          "url": "https://mail.google.com/mail/u/0/#drafts"
+        }
+      ],
+      "prompt": "Connect Gmail for Lineage Explorer, one step at a time, waiting for me where you need me. I sign in myself.\n\n1. If this Claude Code session already has a Gmail MCP server or Google connection, use it: test it by listing my drafts (subjects only) and stop there.\n2. Otherwise ask me which I prefer: (a) a Gmail MCP server added to Claude Code, or (b) a small script, scripts/gmail.py, using the Gmail API on my Lineage Explorer Google Cloud project.\n3. Either way: enable the Gmail API (https://console.cloud.google.com/apis/library/gmail.googleapis.com), reuse ~/.config/lineage-explorer/credentials.json, and request the narrowest scopes that can read replies and create drafts. Store the token at ~/.config/lineage-explorer/gmail-token.json (permissions 600), never in the repo, and never print it.\n4. Test it by listing my five most recent drafts (subjects only).\n5. Default to drafts only: nothing is sent unless I approve the exact message list.",
+      "check": "gmail"
+    },
+    {
+      "id": "google-photos",
+      "name": "Google Photos (optional)",
+      "short": "Google Photos",
+      "summary": "Bring in family photos kept in Google Photos. A Google Takeout export is the simple route and needs no connection.",
+      "why": "Optional for Step 5 (photos).",
+      "steps": [
+        "photos"
+      ],
+      "links": [
+        {
+          "label": "Google Takeout",
+          "url": "https://takeout.google.com/"
+        },
+        {
+          "label": "Google Photos",
+          "url": "https://photos.google.com/"
+        }
+      ],
+      "prompt": "Help me bring my family photos in from Google Photos for Lineage Explorer. Use Google Takeout, which needs no API connection: walk me through https://takeout.google.com/, selecting only Google Photos (and only the albums I name), exporting as .zip. When I tell you where the download is, unpack it into its own new folder outside this repo, and hand that folder to the photo-labeler skill. Keep the Takeout JSON sidecars: their dates and descriptions are evidence. Never upload or share anything.",
+      "check": "google-photos"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "short": "GitHub",
+      "summary": "Signs the GitHub CLI in, so you can fork Lineage Explorer and push your own copy of the prompts and skills.",
+      "why": "Optional: for forking this repo and keeping your changes. Never used for family data.",
+      "steps": [],
+      "links": [
+        {
+          "label": "Sign up",
+          "url": "https://github.com/signup"
+        },
+        {
+          "label": "GitHub CLI",
+          "url": "https://cli.github.com/"
+        }
+      ],
+      "prompt": "Connect GitHub for Lineage Explorer. Check whether the GitHub CLI (gh) is installed; if not, tell me how to install it for my system (https://cli.github.com/) and wait. Then have me run `gh auth login` myself in my terminal (GitHub.com, HTTPS, log in with a web browser) and wait for me. Check it with `gh auth status`, without printing any token. Then offer to fork Verafyai/lineage-explorer to my account and point this clone's remote at my fork. Never commit anything from data/, config.json or prompts/custom.json.",
+      "check": "github"
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "short": "Vercel",
+      "summary": "Signs the Vercel CLI in, so Step 9 can put your family's site on your own domain.",
+      "why": "Needed by Step 9 (deploy). Optional: Steps 1 to 8 never put anything online.",
+      "steps": [
+        "deploy"
+      ],
+      "links": [
+        {
+          "label": "Sign up",
+          "url": "https://vercel.com/signup"
+        },
+        {
+          "label": "Vercel CLI",
+          "url": "https://vercel.com/docs/cli"
+        }
+      ],
+      "prompt": "Connect Vercel for Lineage Explorer. Check whether the Vercel CLI is installed; if not, tell me what you'll install (npm i -g vercel) and wait for my go-ahead. Then have me run `vercel login` myself in my terminal and wait for me. Check it with `vercel whoami`. Never print or store a token in this repo; .vercel/ stays gitignored. Don't deploy anything: Step 9 does that, after I approve a preview.",
+      "check": "vercel"
+    },
+    {
+      "id": "claude",
+      "name": "Claude Code CLI",
+      "short": "Claude Code",
+      "summary": "The claude command. You paste prompts into it; the console's Run now buttons start it for you.",
+      "why": "Needed by every step, and by Run now on the Skills and Connections tabs.",
+      "steps": [],
+      "links": [
+        {
+          "label": "Claude Code",
+          "url": "https://claude.com/claude-code"
+        },
+        {
+          "label": "Set-up docs",
+          "url": "https://docs.claude.com/en/docs/claude-code/setup"
+        }
+      ],
+      "prompt": "Check that the Claude Code CLI is installed and on my PATH (`which claude`, `claude --version`). If it isn't, tell me how to install it for my system from https://docs.claude.com/en/docs/claude-code/setup and wait for me. Then tell me to restart python3 serve.py if Run now still says claude is missing.",
+      "check": "claude"
+    }
+  ]
+}

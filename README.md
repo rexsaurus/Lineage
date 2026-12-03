@@ -75,7 +75,9 @@ gitignored folders and a Drive folder shared with no one. No Drive? Point Step 1
 | 9. Deploy | Publishes your family's site to Vercel on your own domain: preview first, then password-protected or public as you choose, with living people left out. |
 
 Each step is one prompt: click it to copy, paste it into Claude Code, tick it when done. You can edit any prompt in
-place or add your own. See [explorer/README.md](explorer/README.md).
+place or add your own. The console also has a **Skills** tab (fifteen genealogy skills, stored as real Claude Code
+skills, that you can copy, run on the spot or edit) and a **Connections** tab (Google Cloud, Drive, Gmail, GitHub,
+Vercel and the Claude CLI, each with its status and a guided Connect). See [explorer/README.md](explorer/README.md).
 
 ---
 

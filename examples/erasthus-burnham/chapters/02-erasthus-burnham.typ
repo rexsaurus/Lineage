@@ -39,18 +39,15 @@ this chapter says so.]
   ([*Erasthus (Erastus W.) Burnham Jr.* (1834–1921)], [Mary Graham Devine, m. 1855]),
   ([*Agnes Maria Burnham*], [Wilhelm Friedrich Krug (d. 1938)]),
   ([*William Burnham Krug* (1894–1967), "Grandfather Krug"], none),
-  ([*Dad's mother* (b. 1920)], [John St. John (b. 1921)]),
-  ([*Dad* (b. 1943)], [Mom]),
-  ([*their three children*], none),
+  ([*Dad*, the narrator, two generations on], none),
 )
 // descent: record (Erastus Sr. and Emeline Parsons Burnham, parents; Mary Graham Devine,
 // m. May 15 1855; "Agnes Maria Burnham Krug" in the 1865 letters, 2004.09.001);
 // timeline E012 (W. B. Krug b. 1894 to Wilhelm Krug and "a Burnham daughter"); people
-// files (Wilhelm d. 1938; W. B. Krug d. 1967; John St. John b. 1921); E016 (Dad's mother
-// b. 1920); book.yaml (Dad b. 1943); Mom's name per the author.
-// REVIEW: Dad's mother's name is not on the tape; Grandfather Krug's wife not established
-// (Dad mentions a grandmother from Midlothian, VA [S5 00:18:40]); the daughter who married
-// Wilhelm Krug is Agnes in the museum's letter index (Dad also says "Mary" [S5 00:32:00]).
+// files (Wilhelm d. 1938; W. B. Krug d. 1967). Generations after Krug are left out of this
+// published example: living people (and anyone who may be living) are never named or dated.
+// REVIEW: Grandfather Krug's wife not established; the daughter who married Wilhelm Krug
+// is Agnes in the museum's letter index (Dad also says "Mary" [S5 00:32:00]).
 
 #h(1em)The story begins on the Connecticut River. In the middle of the 1800s the river ran
 through farm country all the way down to Long Island Sound, and at its mouth stood New

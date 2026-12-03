@@ -7,7 +7,15 @@
     get(k, d) { try { const v = localStorage.getItem('lx:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('lx:' + k, JSON.stringify(v)); } catch {} }
   };
-  const state = { P: null, people: [], sources: [], photos: [], albums: [], artifacts: [], books: [], index: null, leads: {}, inputs: store.get('inputs', {}), custom: { edits: {}, added: {} } };
+  const state = { P: null, people: [], sources: [], photos: [], albums: [], artifacts: [], books: [], index: null, leads: {}, inputs: store.get('inputs', {}), custom: { edits: {}, added: {}, skills: [] }, S: null, skills: [], C: null, status: {}, skillStatus: { git: false, skills: {} }, connStatus: {} };
+  const TOKEN = ($('meta[name="lx-token"]') || {}).content || '';
+  /* Calls to serve.py's /api/: every one carries this page's token (and POSTs are JSON), or the server refuses it. */
+  async function api(path, body) {
+    const opt = body === undefined ? { cache: 'no-store', headers: { 'X-LX-Token': TOKEN } }
+      : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-LX-Token': TOKEN }, body: JSON.stringify(body) };
+    try { const r = await fetch(path, opt); let data = {}; try { data = await r.json(); } catch {} return { ok: r.ok, status: r.status, data }; }
+    catch { return { ok: false, status: 0, data: { error: 'Couldn\'t reach the console: is python3 serve.py running?' } }; }
+  }
 
   async function getJSON(url) { try { const r = await fetch(url, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } }
   async function getText(url) { try { const r = await fetch(url, { cache: 'no-store' }); return r.ok ? await r.text() : null; } catch { return null; } }
@@ -60,8 +68,11 @@
   async function loadData() {
     const [P, index, rel, src, ph, art, bk] = await Promise.all(['/prompts/prompts.json', '/data/index.json', '/data/relatives.json', '/data/sources.json', '/data/photos.json', '/data/artifacts.json', '/data/books.json'].map(getJSON));
     state.P = P; state.index = index;
-    const custom = await getJSON('/prompts/custom.json');
-    state.custom = { edits: (custom && custom.edits) || {}, added: (custom && custom.added) || {} };
+    const [custom, S, C, st] = await Promise.all([getJSON('/prompts/custom.json'), getJSON('/prompts/skills.json'), getJSON('/prompts/connections.json'), api('/api/status')]);
+    state.custom = { edits: (custom && custom.edits) || {}, added: (custom && custom.added) || {}, skills: (custom && custom.skills) || [] };
+    state.S = S; state.C = C; state.status = st.ok ? st.data : {};
+    state.skills = [...((S && S.skills) || []), ...state.custom.skills.map(k => ({ ...k, mine: true }))];
+    if (state.status.run && state.status.run.running && !live) { live = { name: state.status.run.name, id: state.status.run.id }; pollRun(); }
     state.people = ((rel && rel.people) || []).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     state.sources = (src && src.sources) || [];
     state.tree = (src && src.tree) || [];
@@ -103,7 +114,7 @@
   const textFor = key => fill(rawText(key), stepById(key.split('/')[0]).inputs);
   async function saveCustom(msg) {
     try {
-      const r = await fetch('/api/custom', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state.custom) });
+      const r = await api('/api/custom', { edits: state.custom.edits, added: state.custom.added });
       if (!r.ok) throw new Error(r.status);
       toast(msg || 'Saved.');
     } catch { toast('Couldn\'t save: is python3 serve.py running?'); }
@@ -189,12 +200,22 @@
           <div class="num">${isDone ? '✓' : s.number}</div>
           <div class="grow"><div class="kicker">Step ${s.number}${isNext ? ' · next up' : isDone ? ' · done' : ''}</div><h3>${esc(s.name)}</h3><p>${esc(s.summary)}</p></div>
         </div>
+        ${stepChips(s)}
         ${inputs ? `<div class="inputs">${inputs}</div>` : ''}
         ${promptBlock(s.id, s, { main: true, done: isDone })}
         ${(s.outputs || []).length ? `<div class="outputs"><div class="ot">What this step creates</div><ul id="out-${s.id}">${s.outputs.map(o => `<li><span class="pill" data-out="${esc(o.path)}">checking</span> <span class="oname">${esc(o.label)}</span> <code>${esc(o.path)}</code></li>`).join('')}</ul></div>` : ''}
         ${follow}
         <div class="addrow"><button class="btn sm ghost" data-add="${s.id}">+ Add your own prompt to this step</button><div class="editor hidden" id="add-${s.id}"></div></div>
       </section>`;
+  }
+
+  // "Uses skills" and "Needs" chips on a step card, linking to the Skills and Connections tabs.
+  function stepChips(s) {
+    const uses = state.skills.filter(k => (k.steps || []).includes(s.id));
+    const needs = ((state.C && state.C.connections) || []).filter(c => (c.steps || []).includes(s.id));
+    if (!uses.length && !needs.length) return '';
+    return `<div class="chips">${uses.length ? `<span class="ct">Uses skills:</span>${uses.map(k => `<a class="chip" href="#/skills/${esc(k.id)}">${esc(k.name)}</a>`).join('')}` : ''}
+      ${needs.length ? `<span class="ct">Needs:</span>${needs.map(c => `<a class="chip need" href="#/connections/${esc(c.id)}">${esc(c.short || c.name)}</a>`).join('')}` : ''}</div>`;
   }
 
   function openEditor(key) {
@@ -424,6 +445,276 @@
     app.insertAdjacentHTML('beforeend', albums.map(al => `<h3 class="album">${esc(al.name)}</h3><div class="gallery">${(al.photos || []).map(photoById).filter(Boolean).map(photoTile).join('')}</div>`).join(''));
   }
 
+  /* ---------- runs: Run now starts `claude -p` through serve.py, and the log streams in under the card ---------- */
+  let live = null; // { name, id, done }
+  const runBox = id => document.querySelector(`[data-runbox="${CSS.escape(id)}"]`);
+  function noClaude(box, prompt) {
+    box.classList.remove('hidden');
+    box.innerHTML = `<div class="note"><b>Run now needs the Claude Code CLI.</b> The <code>claude</code> command isn't on this computer's PATH.
+      Install it (<a href="https://docs.claude.com/en/docs/claude-code/setup" target="_blank" rel="noopener">set-up guide</a>, or
+      <code>npm install -g @anthropic-ai/claude-code</code>), then press Run now again. Meanwhile the prompt is copied: paste it into Claude Code.</div>`;
+    copy(prompt);
+  }
+  async function runNow(id, prompt) {
+    const box = runBox(id);
+    if (!state.status.claude) { const st = await api('/api/status'); if (st.ok) state.status = st.data; }
+    if (!state.status.claude) return noClaude(box, prompt);
+    const r = await api('/api/run', { id, prompt });
+    if (r.status === 424) { state.status.claude = false; return noClaude(box, prompt); }
+    if (r.status === 409) { toast('Another run is still going. Stop it first.'); if (live) { const b = runBox(live.id); if (b) b.scrollIntoView({ block: 'center' }); } return; }
+    if (!r.ok) { toast(r.data.error || 'Couldn\'t start the run.'); return; }
+    live = { name: r.data.name, id, done: false };
+    showRun(); pollRun();
+  }
+  function showRun(log) {
+    if (!live) return;
+    const box = runBox(live.id); if (!box) return;
+    if (!box.querySelector('.runlog')) {
+      box.innerHTML = `<div class="row"><b class="rt">Claude Code is working</b><span class="pill warn" data-runstate>running</span><span class="spacer"></span>
+        <button class="btn sm ghost" data-stop>Stop</button></div>
+        <pre class="runlog" aria-live="polite"></pre><div class="hint">Logged to data/runs/${esc(live.name)}</div>`;
+      box.querySelector('[data-stop]').onclick = async () => { const r = await api('/api/run/stop', { name: live && live.name }); if (!r.ok) toast(r.data.error || 'Couldn\'t stop it.'); pollRun(true); };
+    }
+    box.classList.remove('hidden');
+    if (log != null) {
+      const pre = box.querySelector('.runlog'); const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
+      pre.textContent = log; if (atEnd) pre.scrollTop = pre.scrollHeight;
+    }
+    if (live.done) {
+      const pill = box.querySelector('[data-runstate]');
+      pill.className = live.stopped ? 'pill bad' : 'pill ok'; pill.textContent = live.stopped ? 'stopped' : 'finished';
+      box.querySelector('.rt').textContent = live.stopped ? 'Run stopped' : 'Run finished';
+      const stop = box.querySelector('[data-stop]'); if (stop) stop.remove();
+    }
+  }
+  async function pollRun(once) {
+    if (!live || pollRun.busy) return;
+    clearTimeout(pollRun.t);
+    pollRun.busy = true;
+    const r = await api('/api/runs/' + encodeURIComponent(live.name));
+    pollRun.busy = false;
+    if (r.ok) { live.done = r.data.done; live.stopped = r.data.stopped; showRun(r.data.log); }
+    if (live && !live.done) pollRun.t = setTimeout(pollRun, 1000);
+    else if (live && live.done && !once) loadData();
+  }
+
+  /* ---------- skills ---------- */
+  const skillById = id => state.skills.find(k => k.id === id);
+  const skillPrompt = k => withRules(fill(k.trigger || `Use the ${k.id} skill.`, k.inputs || []));
+  async function refreshSkillStatus() {
+    const [a, b] = await Promise.all([api('/api/skills'), api('/api/status')]);
+    if (a.ok) state.skillStatus = a.data;
+    if (b.ok) state.status = b.data;
+  }
+  function inputsHtml(prefix, inputs) {
+    return (inputs || []).map(i => `
+      <div><label for="in-${prefix}-${i.key}">${esc(i.label)}</label>
+      <input type="text" id="in-${prefix}-${i.key}" data-input="${esc(i.key)}" value="${esc(state.inputs[i.key] || '')}" placeholder="${esc(i.placeholder || '')}" ${i.autocomplete ? 'list="relative-names" autocomplete="off"' : ''}></div>`).join('');
+  }
+  function bindInputs(onChange) {
+    app.querySelectorAll('[data-input]').forEach(inp => inp.addEventListener('input', () => {
+      state.inputs[inp.dataset.input] = inp.value; store.set('inputs', state.inputs);
+      app.querySelectorAll(`[data-input="${inp.dataset.input}"]`).forEach(o => { if (o !== inp) o.value = inp.value; });
+      onChange();
+    }));
+  }
+  const rulesBox = () => `<label class="rulesbox"><input type="checkbox" id="rules" ${store.get('rules', true) ? 'checked' : ''}> Add the ground rules to every prompt I copy or run</label>`;
+  const stepLabel = sid => { const s = state.P && stepById(sid); return s ? `${s.number} · ${s.name}` : sid; };
+
+  function renderSkillCard(k) {
+    const st = (state.skillStatus.skills || {})[k.id] || {};
+    const steps = (k.steps || []).filter(sid => state.P && stepById(sid));
+    return `
+      <section class="card skill" id="skill-${esc(k.id)}">
+        <div class="row skhead"><h3>${esc(k.name)}</h3>${k.mine ? '<span class="pill clay">your skill</span>' : ''}${st.edited ? '<span class="pill warn">edited</span>' : ''}
+          <span class="spacer"></span><code class="slash" title="Or type this in Claude Code">/${esc(k.id)}</code></div>
+        <p class="sksum">${esc(k.summary)}</p>
+        ${k.when ? `<p class="skwhen"><b>Use it when:</b> ${esc(k.when)}</p>` : ''}
+        ${steps.length ? `<div class="chips"><span class="ct">Used in:</span>${steps.map(sid => `<a class="chip" href="#/steps/${esc(sid)}">Step ${esc(stepLabel(sid))}</a>`).join('')}</div>` : ''}
+        ${(k.inputs || []).length ? `<div class="inputs">${inputsHtml('sk-' + k.id, k.inputs)}</div>` : ''}
+        <pre class="ptext trig" data-trig="${esc(k.id)}" title="Click to copy">${fill(esc(k.trigger || `Use the ${k.id} skill.`), k.inputs || [], true)}</pre>
+        <div class="actions">
+          <button class="btn go" data-use="${esc(k.id)}">Use skill</button>
+          <button class="btn ghost" data-run="${esc(k.id)}">Run now</button>
+          <button class="btn ghost" data-showskill="${esc(k.id)}">Show skill</button>
+          <button class="btn ghost" data-editskill="${esc(k.id)}">Edit</button>
+          <span class="hint">or type <code>/${esc(k.id)}</code> in Claude Code</span>
+        </div>
+        <div class="body hidden" id="sk-show-${esc(k.id)}"><pre class="skillmd"></pre></div>
+        <div class="editor hidden" id="sk-edit-${esc(k.id)}"></div>
+        <div class="runbox hidden" data-runbox="${esc(k.id)}"></div>
+      </section>`;
+  }
+  async function renderSkills(focus) {
+    const S = state.S;
+    if (!S) { app.innerHTML = '<p class="empty">Couldn\'t load prompts/skills.json. Start the console with: python3 serve.py</p>'; return; }
+    await refreshSkillStatus();
+    const names = state.people.map(p => `<option value="${esc(p.name)}">${esc(years(p))}</option>`).join('');
+    app.innerHTML = `
+      <section class="hero">
+        <div class="kicker">Skills</div>
+        <h2>${esc(S.title)}</h2>
+        <p class="lede">${esc(S.intro)}</p>
+      </section>
+      <section class="card">
+        <ol class="overview">${state.skills.map(k => `<li><a href="#/skills/${esc(k.id)}">${esc(k.name)}</a></li>`).join('')}</ol>
+        <p class="tip" style="margin:0 0 10px"><b>Use skill</b> copies a ready-made request to paste into Claude Code. <b>Run now</b> starts
+          <code>claude -p</code> in this folder for you, with <code>--permission-mode acceptEdits</code> (it may edit files here without asking).
+          ${state.status.claude ? '' : '<span class="pill warn">claude isn\'t installed: Run now will explain</span>'}</p>
+        ${rulesBox()}
+        <div class="addrow"><button class="btn sm ghost" data-newskill>+ New skill</button><div class="editor hidden" id="sk-new"></div></div>
+      </section>
+      <datalist id="relative-names">${names}</datalist>
+      ${state.skills.map(renderSkillCard).join('')}`;
+    $('#rules').addEventListener('change', e => store.set('rules', e.target.checked));
+    bindInputs(() => app.querySelectorAll('[data-trig]').forEach(pre => { const k = skillById(pre.dataset.trig); pre.innerHTML = fill(esc(k.trigger || ''), k.inputs || [], true); }));
+    app.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => copy(skillPrompt(skillById(b.dataset.use)))));
+    app.querySelectorAll('[data-trig]').forEach(pre => pre.addEventListener('click', () => {
+      if (window.getSelection && String(window.getSelection()).length) return;
+      copy(skillPrompt(skillById(pre.dataset.trig)));
+    }));
+    app.querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => runNow(b.dataset.run, skillPrompt(skillById(b.dataset.run)))));
+    app.querySelectorAll('[data-showskill]').forEach(b => b.addEventListener('click', async () => {
+      const body = document.getElementById('sk-show-' + b.dataset.showskill);
+      if (body.classList.contains('hidden')) {
+        const t = await getText(`/.claude/skills/${encodeURIComponent(b.dataset.showskill)}/SKILL.md`);
+        body.querySelector('pre').textContent = t == null ? 'Couldn\'t read this skill\'s SKILL.md.' : t;
+      }
+      body.classList.toggle('hidden');
+      b.textContent = body.classList.contains('hidden') ? 'Show skill' : 'Hide skill';
+    }));
+    app.querySelectorAll('[data-editskill]').forEach(b => b.addEventListener('click', () => openSkillEditor(b.dataset.editskill)));
+    $('[data-newskill]').addEventListener('click', openNewSkill);
+    if (live) { showRun(); pollRun(); }
+    if (focus) { const el = document.getElementById('skill-' + focus); if (el) { el.classList.add('is-next'); el.scrollIntoView(); } }
+  }
+  function rerenderSkills(focus) { const y = window.scrollY; renderSkills(focus).then(() => { if (!focus) window.scrollTo(0, y); }); }
+
+  async function openSkillEditor(id) {
+    const box = document.getElementById('sk-edit-' + id);
+    const k = skillById(id);
+    const [text] = await Promise.all([getText(`/.claude/skills/${encodeURIComponent(id)}/SKILL.md`), refreshSkillStatus()]);
+    if (text == null) { toast('Couldn\'t read this skill.'); return; }
+    const st = (state.skillStatus.skills || {})[id] || {};
+    const canReset = state.skillStatus.git && st.in_git;
+    box.innerHTML = `
+      <label>SKILL.md <span class="hint">(the real file in .claude/skills/${esc(id)}/; keep the --- name: and description: --- block at the top)</span></label>
+      <textarea class="ed-text" rows="22" spellcheck="false">${esc(text)}</textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn go sm" data-save>Save</button>
+        <button class="btn ghost sm" data-cancel>Cancel</button>
+        <span class="spacer"></span>
+        ${canReset ? `<button class="btn ghost sm" data-reset ${st.edited ? '' : 'disabled title="Not edited"'}>Reset to original</button>` : ''}
+        ${k && k.mine ? '<button class="btn ghost sm" data-delete>Delete this skill</button>' : ''}
+      </div>`;
+    box.classList.remove('hidden');
+    const ta = box.querySelector('.ed-text'); ta.focus();
+    box.querySelector('[data-cancel]').onclick = () => { box.classList.add('hidden'); box.innerHTML = ''; };
+    box.querySelector('[data-save]').onclick = async () => {
+      const r = await api('/api/skill', { id, text: ta.value });
+      if (!r.ok) { toast(r.data.error || 'Couldn\'t save.'); return; }
+      toast('Saved. Claude Code will use the new instructions.'); rerenderSkills();
+    };
+    const reset = box.querySelector('[data-reset]');
+    if (reset) reset.onclick = async () => {
+      const r = await api('/api/skill/reset', { id });
+      if (!r.ok) { toast(r.data.error || 'Couldn\'t reset.'); return; }
+      toast('Back to the original skill.'); rerenderSkills();
+    };
+    const del = box.querySelector('[data-delete]');
+    if (del) del.onclick = async () => {
+      if (!confirm(`Delete the ${id} skill and its folder?`)) return;
+      const r = await api('/api/skill/delete', { id });
+      if (!r.ok) { toast(r.data.error || 'Couldn\'t delete.'); return; }
+      await loadData(); toast('Deleted.'); location.hash = '#/skills'; rerenderSkills();
+    };
+  }
+  function openNewSkill() {
+    const box = $('#sk-new');
+    box.innerHTML = `
+      <label>Name</label><input type="text" class="ed-name" placeholder="Cemetery survey">
+      <label style="margin-top:10px">Description <span class="hint">(what it does and when Claude should use it: Claude Code reads this to decide)</span></label>
+      <input type="text" class="ed-desc" placeholder="Finds and records the graves of a relative's family. Use when the user asks about burials or cemeteries.">
+      <label style="margin-top:10px">Instructions</label>
+      <textarea class="ed-text" rows="12" placeholder="The steps, where the results go in data/, and the rules to follow"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn go sm" data-save>Create skill</button><button class="btn ghost sm" data-cancel>Cancel</button></div>`;
+    box.classList.remove('hidden');
+    box.querySelector('.ed-name').focus();
+    box.querySelector('[data-cancel]').onclick = () => { box.classList.add('hidden'); box.innerHTML = ''; };
+    box.querySelector('[data-save]').onclick = async () => {
+      const r = await api('/api/skill/new', { name: box.querySelector('.ed-name').value, description: box.querySelector('.ed-desc').value, instructions: box.querySelector('.ed-text').value });
+      if (!r.ok) { toast(r.data.error || 'Couldn\'t create it.'); return; }
+      await loadData(); toast(`Created .claude/skills/${r.data.id}/SKILL.md`);
+      if (location.hash === '#/skills/' + r.data.id) renderSkills(r.data.id); else location.hash = '#/skills/' + r.data.id;
+    };
+  }
+
+  /* ---------- connections ---------- */
+  const STATUS_PILL = { connected: 'pill ok', 'not connected': 'pill bad', unknown: 'pill' };
+  const connById = id => ((state.C && state.C.connections) || []).find(c => c.id === id);
+  const connPrompt = c => withRules(c.prompt);
+  function paintConn(id) {
+    const st = state.connStatus[id]; const el = document.getElementById('conn-' + id); if (!el) return;
+    const pill = el.querySelector('[data-cstatus]'), det = el.querySelector('[data-cdetail]');
+    pill.className = st ? STATUS_PILL[st.status] || 'pill' : 'pill'; pill.textContent = st ? st.status : 'checking';
+    det.textContent = st ? st.detail : '';
+  }
+  async function checkConnections(id) {
+    if (id) { const el = document.getElementById('conn-' + id); if (el) { el.querySelector('[data-cstatus]').textContent = 'checking'; el.querySelector('[data-cstatus]').className = 'pill'; } }
+    const r = await api('/api/connections/status' + (id ? '?id=' + encodeURIComponent(id) : ''));
+    if (r.ok) Object.assign(state.connStatus, r.data);
+    ((state.C && state.C.connections) || []).forEach(c => paintConn(c.id));
+  }
+  function renderConnections(focus) {
+    const C = state.C;
+    if (!C) { app.innerHTML = '<p class="empty">Couldn\'t load prompts/connections.json. Start the console with: python3 serve.py</p>'; return; }
+    app.innerHTML = `
+      <section class="hero">
+        <div class="kicker">Connections</div>
+        <h2>${esc(C.title)}</h2>
+        <p class="lede">${esc(C.intro)}</p>
+      </section>
+      <section class="card">
+        <ol class="overview">${C.connections.map(c => `<li><a href="#/connections/${esc(c.id)}">${esc(c.short || c.name)} <span class="pill" data-ov="${esc(c.id)}" style="float:right"></span></a></li>`).join('')}</ol>
+        <p class="tip" style="margin:0 0 10px"><b>Connect</b> copies a prompt that walks you through it in Claude Code, one screen at a time; you sign in yourself.
+          <b>Run now</b> starts it with <code>claude -p</code> (best for checks: a sign-in still needs you).</p>
+        ${rulesBox()}
+      </section>
+      ${C.connections.map(c => `
+      <section class="card conn" id="conn-${esc(c.id)}">
+        <div class="row skhead"><h3>${esc(c.name)}</h3><span class="pill" data-cstatus>checking</span><span class="spacer"></span>
+          <button class="btn sm ghost" data-recheck="${esc(c.id)}">Check again</button></div>
+        <p class="sksum">${esc(c.summary)}</p>
+        <p class="skwhen"><b>Why:</b> ${esc(c.why)}</p>
+        <p class="cdetail" data-cdetail></p>
+        ${(c.steps || []).length ? `<div class="chips"><span class="ct">Needed by:</span>${c.steps.map(sid => `<a class="chip" href="#/steps/${esc(sid)}">Step ${esc(stepLabel(sid))}</a>`).join('')}</div>` : ''}
+        <div class="chips"><span class="ct">Open:</span>${(c.links || []).map(l => `<a class="chip ext" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>
+        <div class="actions">
+          <button class="btn go" data-connect="${esc(c.id)}">Connect</button>
+          <button class="btn ghost" data-crun="${esc(c.id)}">Run now</button>
+          <button class="btn ghost" data-cshow="${esc(c.id)}">Show prompt</button>
+        </div>
+        <div class="body hidden" id="conn-body-${esc(c.id)}"><pre class="ptext" data-cprompt="${esc(c.id)}" title="Click to copy">${esc(c.prompt)}</pre></div>
+        <div class="runbox hidden" data-runbox="${esc(c.id)}"></div>
+      </section>`).join('')}`;
+    $('#rules').addEventListener('change', e => store.set('rules', e.target.checked));
+    app.querySelectorAll('[data-connect]').forEach(b => b.addEventListener('click', () => copy(connPrompt(connById(b.dataset.connect)))));
+    app.querySelectorAll('[data-cprompt]').forEach(pre => pre.addEventListener('click', () => { if (!String(window.getSelection())) copy(connPrompt(connById(pre.dataset.cprompt))); }));
+    app.querySelectorAll('[data-crun]').forEach(b => b.addEventListener('click', () => runNow(b.dataset.crun, connPrompt(connById(b.dataset.crun)))));
+    app.querySelectorAll('[data-cshow]').forEach(b => b.addEventListener('click', () => {
+      const body = document.getElementById('conn-body-' + b.dataset.cshow); body.classList.toggle('hidden');
+      b.textContent = body.classList.contains('hidden') ? 'Show prompt' : 'Hide prompt';
+    }));
+    app.querySelectorAll('[data-recheck]').forEach(b => b.addEventListener('click', () => checkConnections(b.dataset.recheck).then(paintOverview)));
+    C.connections.forEach(c => paintConn(c.id)); paintOverview();
+    checkConnections().then(paintOverview);
+    if (live) { showRun(); pollRun(); }
+    if (focus) { const el = document.getElementById('conn-' + focus); if (el) { el.classList.add('is-next'); el.scrollIntoView(); } }
+  }
+  function paintOverview() {
+    app.querySelectorAll('[data-ov]').forEach(p => { const st = state.connStatus[p.dataset.ov]; p.className = st ? STATUS_PILL[st.status] : 'pill'; p.textContent = st ? st.status : '…'; });
+  }
+
   /* ---------- router ---------- */
   async function route() {
     let [, tab = 'steps', arg] = (location.hash || '#/steps').split('/');
@@ -433,8 +724,10 @@
     if (tab === 'relatives') id ? await renderPerson(id) : renderRelatives();
     else if (tab === 'sources') id ? await renderSource(id) : renderSources();
     else if (tab === 'photos') renderPhotos(id);
+    else if (tab === 'skills') await renderSkills(id);
+    else if (tab === 'connections') renderConnections(id);
     else renderSteps(id);
-    if (!(tab === 'steps' && id)) window.scrollTo(0, 0);
+    if (!(['steps', 'skills', 'connections'].includes(tab) && id)) window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('focus', () => loadData().then(() => { if ((location.hash || '#/steps').startsWith('#/steps')) { const y = scrollY; route().then(() => scrollTo(0, y)); } }));
