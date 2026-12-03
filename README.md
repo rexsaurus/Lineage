@@ -1,10 +1,75 @@
-# Lineage
+<p align="center">
+  <img src="site/public/assets/logo.svg" width="96" height="96" alt="Lineage">
+</p>
 
-**A family's own research platform: collect what the family has, check it against the records,
-and keep it as a sourced, browsable record that outlives everyone in it.**
+<h1 align="center">Lineage</h1>
 
-[![Build the sample](https://github.com/rexsaurus/Lineage/actions/workflows/sample.yml/badge.svg)](https://github.com/rexsaurus/Lineage/actions)
-[![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
+<p align="center"><b>A family's own research platform: collect what the family has, check it against the records,
+and keep it as a sourced, browsable record that outlives everyone in it.</b></p>
+
+<p align="center">
+  <a href="https://github.com/rexsaurus/Lineage/actions"><img src="https://github.com/rexsaurus/Lineage/actions/workflows/sample.yml/badge.svg" alt="Build the sample"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="License: MIT"></a>
+</p>
+
+<p align="center"><a href="https://lineage.rexstjohn.com">See it live</a> · <a href="#start-in-claude-code">Start in Claude Code</a> · <a href="explorer/README.md">The setup console</a> · <a href="docs/HOWTO.md">How-to</a></p>
+
+---
+
+## Start in Claude Code
+
+You need [Claude Code](https://claude.com/claude-code) and a folder (or a Google Drive folder) holding whatever your
+family has: scans, photos, certificates, letters, recordings, notes or a family-tree export. Fork this repo first if
+you want your own copy to change.
+
+### 1. Paste this into Claude Code
+
+```text
+Find the open-source Lineage project at https://github.com/rexsaurus/Lineage (or my fork of it) and set it up for me:
+clone it into ~/Lineage (ask me if I want another folder), read its README and CLAUDE.md, check what it needs
+(Python 3.11 or newer, Typst, ffmpeg) and tell me before installing anything system-wide, run `make install`, then
+start the setup console with `make explorer` and open http://localhost:8787 in my browser. Also start the demo
+dashboard with `make demo`, so I can see what a finished lineage looks like. Tell me when both are running and what
+to do first.
+```
+
+Claude clones it, installs it, and opens two things: the **setup console** (http://localhost:8787), nine guided steps
+from a pile of material to a published family record, and the **demo dashboard** (http://127.0.0.1:8777), an invented
+family showing where you'll end up.
+
+### 2. Click through the setup
+
+Step 1 in the console connects your material. Claude walks you through each screen; these are the pages it will open:
+
+| What | Where |
+|---|---|
+| Create a Google Cloud project | [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate) |
+| Turn on the Google Drive API | [Drive API in the API library](https://console.cloud.google.com/apis/library/drive.googleapis.com) |
+| Set up the consent screen (External, Testing, you as the test user) | [OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent) |
+| Create a Desktop OAuth client and download its JSON | [Credentials](https://console.cloud.google.com/apis/credentials) |
+| For Step 9: a Vercel account | [vercel.com/signup](https://vercel.com/signup) |
+
+Credentials are saved outside the repo (`~/.config/lineage-explorer/`), and everything Claude finds stays in
+gitignored folders and a Drive folder shared with no one. No Drive? Point Step 1 at a local folder instead.
+
+### 3. Work down the nine steps
+
+| Step | What Claude does |
+|---|---|
+| 1. Establish | Connects Google Cloud Console and Drive and sets up a private research base: a data index, relatives index, sources tree, and indexes of the original files, photos and books. |
+| 2. Scan and extract | Reads every file, keeps the originals, transcribes them, and extracts your relatives and sources. |
+| 3. Family tree | Builds the full genealogy, every link backed by a source, and names the brick walls. |
+| 4. Familypedia | Writes a Wikipedia-style page for every relative, footnoted. |
+| 5. Photos | Gathers, deduplicates and labels every photo (who, where, when) into albums. |
+| 6. Weekly update | Writes a weekly family newsletter from what changed, on a schedule, with subscribers. |
+| 7. The book | Writes a chapter per relative and assembles a book with plates, sources and an index. |
+| 8. Outreach | Finds each relative's missing records (birth, marriage and death certificates, church, census, newspapers, ships, immigration, military, prison, school, books) and drafts requests to the archives that hold them. Nothing is sent until you approve it. |
+| 9. Deploy | Publishes your family's site to Vercel on your own domain: preview first, then password-protected or public as you choose, with living people left out. |
+
+Each step is one prompt: click it to copy, paste it into Claude Code, tick it when done. You can edit any prompt in
+place or add your own. See [explorer/README.md](explorer/README.md).
+
+---
 
 <img src="docs/images/home.png" alt="Home: story of the day, a featured relative, what needs you, requests to relatives">
 

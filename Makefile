@@ -44,7 +44,7 @@ export LINEAGE := $(BA)
 override PROJECT := $(patsubst ~/%,$(HOME)/%,$(PROJECT))
 override SITE := $(patsubst ~/%,$(HOME)/%,$(SITE))
 
-.PHONY: install install-transcribe sample new status draft final clean check-project screenshots demo chapter site \
+.PHONY: install install-transcribe sample new status draft final clean check-project screenshots demo explorer chapter site \
         chapter-pdfs edition r2-sync face-focus seo updates posts test-subscribe test-timeline changelog check-lineage-project
 
 install:
@@ -165,6 +165,10 @@ demo: sample
 	@rm -rf /tmp/lineage-demo && cp -R $(BA)/examples/demo-lineage /tmp/lineage-demo
 	@echo "demo lineage copied to /tmp/lineage-demo (the fixture stays clean)"
 	@$(BA)/app/lineage /tmp/lineage-demo
+
+# The setup console: nine guided prompts for Claude Code, at http://localhost:8787 (see explorer/README.md).
+explorer:
+	@python3 $(BA)/explorer/serve.py
 
 site: sample
 	@$(PY) -c "import markdown" 2>/dev/null || $(PY) -m pip install -q markdown

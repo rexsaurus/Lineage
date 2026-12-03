@@ -43,3 +43,10 @@ names, places or paths from any family's project.
   `templates/project/` (what `make new` gives a project: CLAUDE.md, Makefile, gitignore).
 - `app/` the dashboard (`app/README.md` lists what it reads and writes in a project).
 - `bin/lineage` versions and updates; `examples/` the sample project and the example chapter.
+
+## The setup console (explorer/)
+`make explorer` serves `explorer/` at http://localhost:8787: nine sequential mega prompts (establish, scan, tree,
+Familypedia, photos, weekly update, book, outreach, deploy) that newcomers copy into Claude Code. The prompts are data in
+`explorer/prompts/prompts.json`; results go to `explorer/data/` (gitignored) in the formats in
+`explorer/docs/SCHEMA.md`. The standalone mirror is Verafyai/lineage-explorer; change the console here first and copy
+it there.
