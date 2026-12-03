@@ -4,7 +4,10 @@ set -e
 cd "$(dirname "$0")"
 PORT="${LINEAGE_PORT:-8777}"
 PROJECT="${1:-$HOME/lineage-books/my-book}"
-python3 server.py --port "$PORT" --project "$PROJECT" &
+# The repo's virtualenv (make install) when there is one; LINEAGE_PYTHON overrides.
+PY="${LINEAGE_PYTHON:-}"
+if [ -z "$PY" ]; then if [ -x ../.venv/bin/python ]; then PY=../.venv/bin/python; else PY=python3; fi; fi
+"$PY" server.py --port "$PORT" --project "$PROJECT" &
 PID=$!
 sleep 1
 URL="http://127.0.0.1:$PORT"

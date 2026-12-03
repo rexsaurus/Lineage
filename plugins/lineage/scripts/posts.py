@@ -10,8 +10,8 @@ A post is posts/<slug>.md in the project (settings.publish.posts_dir) with a fro
     title: The 1927 photograph
     date: 2026-10-16
     summary: One line for the list, the feed, the digest and the share card.
-    image: photos/print/kingsley-1927.jpg      # optional hero: a project path (via data/r2_manifest.csv) or a URL
-    author: Rex St. John                       # optional
+    image: photos/print/calder-dock-1927.jpg   # optional hero: a project path (via data/r2_manifest.csv) or a URL
+    author: Ruth Calder                        # optional
     slug: the-1927-photograph                  # optional: the page's address (default: the file name without a leading YYYY-MM-DD-)
     draft: true                                # optional: not published
     ---

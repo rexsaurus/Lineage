@@ -9,7 +9,7 @@
 //
 //   KV_REST_API_URL, KV_REST_API_TOKEN   Upstash Redis REST (Vercel Marketplace "Upstash for Redis" sets both)
 //   RESEND_API_KEY                       Resend API key (sending access only)
-//   DIGEST_FROM                          e.g. "The Book of Daniel <updates@example.org>" (a Resend-verified domain)
+//   DIGEST_FROM                          e.g. "The Calder Family <updates@example.org>" (a Resend-verified domain)
 //   DIGEST_REPLY_TO                      where replies go
 //   CRON_SECRET                          Vercel sends it as "Authorization: Bearer ..." to api/digest
 //   SUBSCRIBE_SECRET                     signs confirmation and unsubscribe links (32+ random characters)
@@ -47,7 +47,7 @@ function config() {
     postal, site, title: String(CFG.title || "The family book"), sender: String(CFG.sender_line || ""),
     prefix: `lineage:${String(CFG.slug || "site").replace(/[^a-z0-9-]/g, "")}:`,
     slash: CFG.trailing_slash === true ? "/" : "",
-    // Subscriber mail uses NOTIFY_FROM when Rex has set it, otherwise the existing DIGEST_FROM.
+    // Subscriber mail uses NOTIFY_FROM when the owner has set it, otherwise the existing DIGEST_FROM.
     notifyFrom, owner,
     admin: env("ADMIN_SECRET"),
     sessionSecret: env("SESSION_SECRET"),

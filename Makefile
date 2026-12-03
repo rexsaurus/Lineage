@@ -44,15 +44,16 @@ export LINEAGE := $(BA)
 override PROJECT := $(patsubst ~/%,$(HOME)/%,$(PROJECT))
 override SITE := $(patsubst ~/%,$(HOME)/%,$(SITE))
 
-.PHONY: install install-transcribe sample new status draft final clean check-project screenshots demo chapter site \
+.PHONY: install install-transcribe sample new status draft final clean check-project screenshots demo explorer chapter site \
         chapter-pdfs edition r2-sync face-focus seo updates posts test-subscribe test-timeline changelog check-lineage-project
 
 install:
-	@command -v python3 >/dev/null || { echo "python3 is required"; exit 1; }
+	@command -v python3 >/dev/null || { echo "python3 (3.11 or newer) is required"; exit 1; }
+	@python3 -c "import sys; sys.exit(sys.version_info < (3, 11))" || { echo "Python 3.11 or newer is required (python3 is $$(python3 -V))"; exit 1; }
 	@test -x $(PY) || python3 -m venv $(VENV)
 	@$(PY) -m pip install -q --upgrade pip
 	@$(PY) -m pip install -q -r $(BA)/requirements.txt
-	@command -v typst >/dev/null || { echo "typst not found. Install it: brew install typst  (or see https://github.com/typst/typst#installation)"; exit 1; }
+	@command -v typst >/dev/null || { echo "typst not found. Install it: brew install typst (macOS); cargo install --locked typst-cli or the release binary (Linux); winget install --id Typst.Typst (Windows). See README, Try it."; exit 1; }
 	@command -v pdfinfo >/dev/null || echo "note: pdfinfo not found (poppler). Optional; used by preflight. brew install poppler / apt install poppler-utils"
 	@echo "Lineage installed. Try: make sample"
 
@@ -160,11 +161,18 @@ screenshots: sample
 	@$(PY) -c "import playwright" 2>/dev/null || $(PY) -m pip install -q playwright
 	@$(PY) $(BA)/plugins/lineage/scripts/screenshots.py
 
+# The demo runs on a scratch copy: the copy is rebuilt (scripts/demo_lineage.py --out), the
+# committed fixture in examples/demo-lineage is never written. http://127.0.0.1:8777
 demo: sample
-	@$(PY) $(BA)/plugins/lineage/scripts/demo_lineage.py
-	@rm -rf /tmp/lineage-demo && cp -R $(BA)/examples/demo-lineage /tmp/lineage-demo
-	@echo "demo lineage copied to /tmp/lineage-demo (the fixture stays clean)"
-	@$(BA)/app/lineage /tmp/lineage-demo
+	@DEMO="$$(mktemp -d "$${TMPDIR:-/tmp}/lineage-demo.XXXXXX")" && \
+	  cp -R $(BA)/examples/demo-lineage/. "$$DEMO/" && \
+	  $(PY) $(BA)/plugins/lineage/scripts/demo_lineage.py --out "$$DEMO" && \
+	  echo "demo lineage copied to $$DEMO (the fixture stays clean)" && \
+	  $(BA)/app/lineage "$$DEMO"
+
+# The setup console: nine guided prompts for Claude Code, at http://localhost:8787 (see explorer/README.md).
+explorer:
+	@python3 $(BA)/explorer/serve.py
 
 site: sample
 	@$(PY) -c "import markdown" 2>/dev/null || $(PY) -m pip install -q markdown
