@@ -154,6 +154,39 @@ def connection_status(only=None):
 
 
 # ---------- runs: only ever `claude -p <prompt> --permission-mode acceptEdits`, one at a time ----------
+# Claude streams JSON events (--output-format stream-json); pump() turns each into a readable log line as it
+# arrives, so the page shows the run live instead of all at once at the end.
+def describe(event):
+    kind = event.get("type")
+    if kind == "assistant":
+        out = []
+        for block in (event.get("message") or {}).get("content") or []:
+            if block.get("type") == "text" and block.get("text", "").strip():
+                out.append(block["text"].strip())
+            elif block.get("type") == "tool_use":
+                arg = block.get("input") or {}
+                hint = arg.get("file_path") or arg.get("path") or arg.get("pattern") or arg.get("url") or arg.get("command") or arg.get("description") or ""
+                out.append(f"→ {block.get('name')}" + (f": {str(hint)[:160]}" if hint else ""))
+        return "\n".join(out)
+    if kind == "result":
+        cost = event.get("total_cost_usd")
+        tail = f" (${cost:.2f})" if isinstance(cost, (int, float)) else ""
+        return f"\n— Done{tail}. —"
+    return ""
+
+
+def pump(proc, path):
+    with open(path, "a", encoding="utf-8") as log:
+        for raw in proc.stdout:
+            line = raw.decode("utf-8", "replace").rstrip("\n")
+            try:
+                text = describe(json.loads(line))
+            except ValueError:
+                text = line  # not JSON: write it as it came
+            if text:
+                log.write(text + "\n")
+                log.flush()
+
 def run_state():
     proc = RUN["proc"]
     return {"name": RUN["name"], "id": RUN["id"], "running": bool(proc and proc.poll() is None)}
@@ -173,13 +206,15 @@ def start_run(prompt, rid):
         log.flush()
         kw = {"start_new_session": True} if os.name == "posix" else {}
         try:
-            proc = subprocess.Popen([claude, "-p", prompt, "--permission-mode", "acceptEdits"], cwd=str(ROOT),
-                                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **kw)
+            proc = subprocess.Popen([claude, "-p", prompt, "--permission-mode", "acceptEdits",
+                                     "--output-format", "stream-json", "--verbose"], cwd=str(ROOT),
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw)
         except OSError:
             log.write("Couldn't start claude.\n")
             log.close()
             return 500, {"error": "Couldn't start claude"}
         log.close()
+        threading.Thread(target=pump, args=(proc, RUNS / name), daemon=True).start()
         RUN.update(proc=proc, name=name, id=rid, stopped=False)
         return 200, {"ok": True, "name": name}
 
