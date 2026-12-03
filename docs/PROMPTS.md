@@ -61,10 +61,3 @@ loop itself, see [`macros/lineage-macros.md`](../macros/lineage-macros.md).
 | 28 | **Turn it into a skill.** "Turn this process or script into a reusable skill or macro in the Lineage repo, document it, and push it." |
 | 29 | **Architecture and plan.** "Based on everything I've asked for, how should the research agent be built? Give me a simple block diagram and a staged plan with quality checkpoints." |
 | 30 | **Publish an update and a log.** "Write the update post and release notes, with images and links to the new sources, and a log of everything done this session." |
-
-## What the mix looked like
-
-- Short "keep going" and "push / deploy" prompts were about a third of everything.
-- Mail scanning and correspondence came next, about one in ten.
-- The rest were research, story and file requests, and platform feature work.
-- The most repeated full sentence was "finish all outstanding work".
