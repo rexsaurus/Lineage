@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent.parent          # this release (or the ch
 HOME = Path(os.environ.get("LINEAGE_HOME", Path.home() / ".lineage"))
 RELEASES = HOME / "releases"
 MIRROR = HOME / "cache" / "lineage.git"
-DEFAULT_SOURCE = "git@github.com:rexsaurus/Lineage.git"
+DEFAULT_SOURCE = "https://github.com/rexsaurus/Lineage.git"
 # Paths whose change can alter a story already generated: its text rules or its pages.
 STORY_PATHS = ("plugins/lineage/book/", "plugins/lineage/fonts/", "plugins/lineage/skills/")
 
@@ -173,7 +173,7 @@ def cmd_version(a):
         return 0
     inst = RELEASES / lock.get("tag", "")
     print(f"{project.name} runs Lineage {lock['lineage']} (tag {lock['tag']}, commit {lock.get('commit', '?')[:10]}), "
-          f"{'installed' if inst.exists() else 'NOT installed: run lineage update --apply'} at {inst}")
+          f"{'installed' if inst.exists() else 'NOT installed (make update-lineage TO=' + lock['tag'] + ' APPLY=1)'} at {inst}")
     if lock.get("stale_on_update"):
         print(f"stories marked stale by the last update: {', '.join(lock['stale_on_update'])}")
     return 0
@@ -192,7 +192,17 @@ def cmd_update(a):
     if target not in all_tags:
         sys.exit(f"{target} is not a release; releases: {', '.join(all_tags)}")
     if current == target:
-        print(f"{project.name} already runs {target}. Releases: {', '.join(all_tags)}")
+        installed = RELEASES / target
+        if installed.exists() and (installed / "CHANGELOG.md").exists():
+            print(f"{project.name} already runs {target}. Releases: {', '.join(all_tags)}")
+            return 0
+        # Pinned (e.g. by `make new`) but never installed: installing is the whole update.
+        if not a.apply:
+            print(f"{project.name} is pinned to {target}, which is not installed at {installed}.\n"
+                  f"To install it: lineage update --project {a.project} --to {target} --apply")
+            return 0
+        release = install(repo, target)
+        print(f"Installed {target} at {release}. {project.name} runs it; nothing else changed.")
         return 0
     print(f"{project.name}: {current or 'not pinned'} -> {target}\n")
     print("What changed (CHANGELOG)\n" + "-" * 24)
@@ -247,8 +257,12 @@ def cmd_dashboard(a):
     project = Path(a.project).resolve()
     lock = read_lock(project)
     release = RELEASES / lock["tag"] if lock else HERE
-    if lock and not release.exists():
-        sys.exit(f"{lock['tag']} is not installed. Run: lineage update --project {a.project} --to {lock['tag']} --apply")
+    if lock and not (release / "app" / "lineage").exists():
+        # Not installed yet (a project just made with `make new`): run this checkout's dashboard.
+        print(f"note: {lock['tag']} is not installed under {RELEASES}; running the dashboard from {HERE} "
+              f"(Lineage {this_version()}). To install the pinned release: "
+              f"lineage update --project {a.project} --to {lock['tag']} --apply", file=sys.stderr)
+        release = HERE
     env = dict(os.environ, LINEAGE_PORT=str(a.port))
     os.execve(str(release / "app" / "lineage"), [str(release / "app" / "lineage"), str(project)], env)
 

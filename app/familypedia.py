@@ -817,7 +817,7 @@ _PERSON_KEYS = {}         # names that point only at people -> those people's su
 
 def _hits(rx, keys, text):
     """The subjects a text names. A one-word person's name ("John", "William") counts only when it stands alone:
-    inside a longer name ("John Carmack", "William H. Bristol", "Alex St. John") it is someone else's name.
+    inside a longer name ("John Carmack", "William H. Bristol", "Mary St. James") it is someone else's name.
     Places and other subjects keep matching inside longer names ("the Arctic Circle")."""
     if not rx or not text:
         return set()
@@ -827,7 +827,7 @@ def _hits(rx, keys, text):
         if " " not in k.strip() and k in _PERSON_KEYS:
             after = _PART_OF_NAME_AFTER.match(text, m.end(1))
             if (after and after.group(2).strip(".") not in _PERSON_KEYS[k]) or _PART_OF_NAME_BEFORE.search(text[:m.start(1)]):
-                continue      # "Erasthus W. Burnham" is still Erasthus Burnham; "William H. Bristol" is not William Krug
+                continue      # "Ruth E. Calder" is still Ruth Calder; "William H. Bristol" is not William Calder
         out.update(keys.get(k, ()))
     return out
 

@@ -4,6 +4,7 @@ the dashboard (sources, Familypedia, genealogy, timeline, stories, contributors)
 README's screenshots without exposing anyone's real family.
 
     python scripts/demo_lineage.py          (from the Lineage repo root; `make screenshots` runs it)
+    python scripts/demo_lineage.py --out DIR  (build into DIR instead; `make demo` does this on a scratch copy)
 
 Everything here is made up: the Calders, their recordings, their records, the ship and the ore
 dock company. Record links use example.org. The recordings are spoken by the computer from the
@@ -495,6 +496,10 @@ def narration():
 
 
 def main():
+    global OUT
+    # --out DIR: build into DIR instead of the committed fixture (`make demo` uses a scratch copy).
+    if "--out" in sys.argv[1:]:
+        OUT = Path(sys.argv[sys.argv.index("--out") + 1]).resolve()
     if not SAMPLE.is_dir():
         sys.exit("examples/sample-project is missing")
     OUT.mkdir(parents=True, exist_ok=True)

@@ -1808,7 +1808,7 @@ when both Google variables are set.
 | `CRON_SECRET` | 32+ random characters (`openssl rand -hex 32`); Vercel sends it to the cron |
 | `SUBSCRIBE_SECRET` | 32+ random characters (`openssl rand -hex 32`); signs confirm/unsubscribe links. Changing it invalidates every unsubscribe link already sent, so set it once |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional. From a Google Cloud OAuth client (Web application). Both must be set or the Google button stays hidden. Do not commit them |
-| `NOTIFY_FROM` | sender for subscriber mail, owner alerts and sign-in links. Example: `Lineage <no-reply@lineage.rexstjohn.com>` on a domain verified in Resend. If unset, subscriber mail keeps `DIGEST_FROM` |
+| `NOTIFY_FROM` | sender for subscriber mail, owner alerts and sign-in links. Example: `Lineage <no-reply@example.org>` on a domain verified in Resend. If unset, subscriber mail keeps `DIGEST_FROM` |
 | `OWNER_NOTIFY_EMAIL` | one address that is told when someone confirms and when someone unsubscribes. Not a secret, but do not commit it |
 | `ADMIN_SECRET` | 32+ random characters (`openssl rand -hex 32`). Bearer token for the test-email endpoint and for `backfill.js` |
 | `SESSION_SECRET` | 32+ random characters (`openssl rand -hex 32`). Signs the sign-in cookie. Do not commit it |

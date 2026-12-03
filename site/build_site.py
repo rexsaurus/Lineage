@@ -726,8 +726,6 @@ class Demo:
         for js in (self.out / "js").glob("*.js"):
             t = js.read_text(encoding="utf-8")
             t = t.replace('"/previews/', '"previews/').replace('"/logo.svg"', '"logo.svg"')
-            # a placeholder in app/static/js/sources.js uses a real family's name; the demo uses the Calders'
-            t = t.replace("The farm after Homer died", "The farm after Anders died")
             if js.name == "core.js":
                 for old, new in [
                     ("const fileUrl = rel => '/api/file?path='+encodeURIComponent(rel)+'&token='+encodeURIComponent(TOKEN);",

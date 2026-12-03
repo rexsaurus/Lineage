@@ -1,0 +1,267 @@
+{
+  "version": 2,
+  "title": "Use this prompt index to power up your genealogical research",
+  "assumption": "It is assumed that your Claude Code has a folder, or a link to a Google Drive folder, containing a pile of ancestral material of some sort: scans, photos, certificates, letters, books, notes, family-tree exports. Work down the page in order. Each step is one mega prompt: press its button to copy it, paste it into Claude Code in this repo, and tick the step when Claude is done. The files each step creates show up under it as links.",
+  "ground_rules": "Ground rules for this work:\n- Cite every fact you store to a source id from data/sources.json (or a URL with the date you read it). If you can't cite it, don't store it.\n- When sources disagree, keep both and flag the conflict; don't pick a winner for me.\n- Obey robots.txt, make at most one request every 2 seconds per site, and don't solve CAPTCHAs or get past logins or paywalls. Anything behind a login (Ancestry, FamilySearch, Newspapers.com and the like) becomes a lead for me to do by hand.\n- Never pay, order, submit a form or create an account for me. Save emails as drafts and send them only after I approve the exact list.\n- Never print, log or commit keys, tokens or passwords. Keep credentials outside this repo.\n- Everything stays private: data/ is gitignored, the Drive folder is shared with no one, and living people's details never go into anything shareable.\n- Write everything into data/ following docs/SCHEMA.md, so this console can show it, and keep data/index.json up to date.",
+  "steps": [
+    {
+      "id": "establish",
+      "number": 1,
+      "name": "Establish your private research base",
+      "summary": "Connect Google Cloud Console and Google Drive, set up a private folder structure, and create the index files every later step fills in: a data index, a relatives index, a sources tree, and indexes for artifacts (the original files), photos and books.",
+      "button": "Establish",
+      "inputs": [
+        {
+          "key": "family",
+          "label": "Family name (for folder names)",
+          "placeholder": "Ashby",
+          "empty": "my family (ask me for the surname to use)"
+        },
+        {
+          "key": "folders",
+          "label": "Where your material is now (optional)",
+          "placeholder": "~/Desktop/Family archive, or a Google Drive folder link",
+          "empty": "wherever I tell you (ask me)"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Data index",
+          "path": "data/index.json"
+        },
+        {
+          "label": "Relatives index",
+          "path": "data/relatives.json"
+        },
+        {
+          "label": "Sources tree",
+          "path": "data/sources.json"
+        },
+        {
+          "label": "Artifacts (original files)",
+          "path": "data/artifacts.json"
+        },
+        {
+          "label": "Photos",
+          "path": "data/photos.json"
+        },
+        {
+          "label": "Books",
+          "path": "data/books.json"
+        }
+      ],
+      "prompt": "Establish my private family-history research base for the {{family}} family, fully automated except where you need me. My material is in: {{folders}}.\n\n1. Google Cloud Console and Drive. Walk me through it one click at a time and wait for me at each step that needs me: create (or pick) a Google Cloud project for this work; enable the Google Drive API; set the OAuth consent screen to External, in Testing, with me as the only test user; create an OAuth client of type Desktop app and download its JSON. Save the credentials OUTSIDE this repo (~/.config/lineage-explorer/credentials.json, permissions 600). Write scripts/drive.py (list, download, upload, create folder) that signs in once and stores its token next to the credentials, never in the repo. Prove it works by listing my Drive.\n2. Private folders. On Drive, create a folder \"Lineage Explorer: {{family}} family\" shared with no one, with subfolders Artifacts, Photos, Books and Indexes. Locally, create data/ (already gitignored) with data/artifacts/, data/photos/, data/books/, data/transcriptions/, data/familypedia/, data/book/, data/outreach/ and data/updates/, and make data/ readable only by me (chmod 700). Check that git status shows nothing from data/.\n3. Index files. Create, following docs/SCHEMA.md: data/index.json (the data index: what exists, counts, Drive folder ids and links, and a link to every other index), data/relatives.json (the relatives index), data/sources.json (the sources tree: sources grouped by family branch, person, record type and place), data/artifacts.json (every original file we hold, local path, Drive link and checksum), data/photos.json (the photo gallery index) and data/books.json (books and long documents that mention the family). Start them empty but valid.\n4. Config. Write config.json with my material folders so this console can open local files.\n5. Report: what you created, the Drive folder link, and anything I still need to do. Then tell me to tick Step 1 and go to Step 2."
+    },
+    {
+      "id": "scan",
+      "number": 2,
+      "name": "Scan your files and extract your relatives",
+      "summary": "Go through every file in your data folder, save the originals as artifacts, read them, and fill the indexes: who your relatives are, every source, every photo and book.",
+      "button": "Scan and extract",
+      "inputs": [
+        {
+          "key": "folders",
+          "label": "Folder(s) to scan: local paths and/or Google Drive folders",
+          "placeholder": "~/Desktop/Family archive, Google Drive: \"Ancestry\"",
+          "empty": "my material folder(s) (ask me where they are)"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Relatives index",
+          "path": "data/relatives.json"
+        },
+        {
+          "label": "Sources tree",
+          "path": "data/sources.json"
+        },
+        {
+          "label": "Artifacts",
+          "path": "data/artifacts.json"
+        },
+        {
+          "label": "Photos",
+          "path": "data/photos.json"
+        },
+        {
+          "label": "Books",
+          "path": "data/books.json"
+        },
+        {
+          "label": "Data index",
+          "path": "data/index.json"
+        }
+      ],
+      "prompt": "Scan every file in {{folders}}, recursively, and build the first full index of my family's material using the files from Step 1.\n\n1. Artifacts. For every file: compute a checksum, copy the original into data/artifacts/ (named by checksum, never overwriting) and into the Drive Artifacts folder, and record it in data/artifacts.json (original name and path, Drive link, size, type, checksum). Skip exact duplicates and list them.\n2. Read everything. OCR or transcribe every document with text into data/transcriptions/<source id>.md. Describe every photo (who, where, when, if anything says so). For books and long documents, record title, author, year and the pages that mention family, in data/books.json.\n3. Sources. For each item, add a source to data/sources.json: id (S001…), title, type (certificate, census, military, newspaper, church, court, immigration, school, letter, photo, book, note, tree-export, other), date, people named, places, labels, a one-line summary, and its artifact. Arrange the sources tree by family branch, then person, then record type.\n4. Relatives. From all of it, build data/relatives.json: every relative and everyone else mentioned, with name variants, birth, marriage and death (dates and places), parents, spouses, children and siblings, how they relate to me where you can tell, and facts each linked to the source id it came from, marked confirmed, probable or family story. Merge clear duplicates and list the merges you weren't sure about. Mark anyone who may be living.\n5. Photos. Add every photo to data/photos.json with its artifact, a caption, the people in it, place, date and a confidence for each identification.\n6. Update data/index.json with counts and links.\n7. Report: files scanned, artifacts, sources by type, relatives found, photos, books, people with no source, conflicts, and the questions only I can answer. Then tell me to tick Step 2."
+    },
+    {
+      "id": "tree",
+      "number": 3,
+      "name": "Build the full family tree",
+      "summary": "Assemble everything into one genealogy tree: every relationship, every generation, each link backed by a source.",
+      "button": "Build the tree",
+      "inputs": [
+        {
+          "key": "me",
+          "label": "Start the tree from (usually you)",
+          "placeholder": "Your full name",
+          "empty": "me (ask me for my full name and my parents' names)"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Family tree",
+          "path": "data/tree.json"
+        },
+        {
+          "label": "Tree export (GEDCOM)",
+          "path": "data/exports/family.ged"
+        }
+      ],
+      "prompt": "Using data/relatives.json, the sources and everything you know now, build the full genealogical tree of my family, starting from {{me}} and going back as far as the evidence allows, with every branch: parents, grandparents and beyond, plus siblings, spouses and children at each generation.\n- Each relationship links to the source(s) that prove it, with a confidence; mark links that rest only on family story.\n- Fill gaps from the records we already hold (a child's birth record naming parents, a marriage record naming fathers) before calling anything unknown.\n- Save data/tree.json following docs/SCHEMA.md (people by generation, and each relationship with its evidence), export data/exports/family.ged (GEDCOM, leaving out living people's details) and update relatives.json with any new relationships.\n- Report: generations reached on each line, the weakest links, conflicts, and the brick walls (the furthest ancestor on each line and what record would get past them). Then tell me to tick Step 3."
+    },
+    {
+      "id": "familypedia",
+      "number": 4,
+      "name": "Write a Familypedia page for every relative",
+      "summary": "A Wikipedia-style page for each relative: infobox, life history, stories, photos, and footnotes to their sources.",
+      "button": "Write the pages",
+      "inputs": [],
+      "outputs": [
+        {
+          "label": "Familypedia pages",
+          "path": "data/familypedia/"
+        }
+      ],
+      "prompt": "Generate a Familypedia: a Wikipedia-style page for every relative in data/relatives.json, using the Lineage familypedia skill if it's installed (otherwise follow this). Save each as data/familypedia/<person id>.md.\n- An infobox: full name and variants, born, died, buried, spouse(s), children, parents, occupation, and the best portrait from data/photos.json.\n- The life history in order, in neutral encyclopedic prose: childhood and family, places they lived, work, military service, marriages, migrations, later life, death. Weave in family stories, clearly labelled as such.\n- Their photos and documents as captioned figures.\n- Links between pages for every relative mentioned, and a Sources section with a footnote for every fact, citing the source id and its artifact.\n- Where the record is silent or in conflict, say so plainly; never invent.\nLiving people get a short page with no private details. Update data/index.json, then report the pages written, the thinnest ones, and what records would fill them. Then tell me to tick Step 4."
+    },
+    {
+      "id": "photos",
+      "number": 5,
+      "name": "Gather and label the photos",
+      "summary": "Download every photo, organise them into a gallery, and label each one accurately: who, where, when and what.",
+      "button": "Build the gallery",
+      "inputs": [],
+      "outputs": [
+        {
+          "label": "Photo gallery index",
+          "path": "data/photos.json"
+        }
+      ],
+      "prompt": "Download, index and organise every photo of the family into the gallery.\n1. Collect: every image in data/artifacts/ and the Drive folders, plus images inside PDFs and documents (extract them), into data/photos/ and the Drive Photos folder, deduplicated by checksum, keeping the original files untouched.\n2. Label each accurately from the evidence: who is in it (with a confidence for each identification and why), where, when (exact date or a range from clothing, setting or the source), what kind of photo it is (portrait, group, document, place, object, military, school, wedding), and where it came from.\n3. Organise data/photos.json into albums by person, by family branch and by decade, and choose the best portrait for each relative (set it as their portrait in relatives.json).\n4. Flag photos that need restoration (faded, torn, blurred) and photos with no identification, so I can help.\nDon't alter originals. Report counts, the people with no photo, and the unidentified photos. Then tell me to tick Step 5."
+    },
+    {
+      "id": "updates",
+      "number": 6,
+      "name": "Turn on the weekly update",
+      "summary": "A weekly newsletter for the family, written automatically from everything that changed, with a subscription list.",
+      "button": "Wire it up",
+      "inputs": [],
+      "outputs": [
+        {
+          "label": "Weekly updates",
+          "path": "data/updates/"
+        }
+      ],
+      "prompt": "Wire up the automated weekly update for my family.\n1. Write a weekly digest from everything that changed in data/ that week (new relatives, sources, photos, Familypedia pages, tree links, replies from archives) in warm, plain prose: highlights, new photos, new sources, people updated, and what we're still looking for. Match the tone to how much really happened, and never include fees, private correspondence or living people's details. Save it as data/updates/<year>-W<week>.md.\n2. Schedule it to run every week on this machine (launchd on a Mac, cron on Linux, running Claude Code headless). Show me the schedule file before installing it, and how to turn it off.\n3. Subscriptions: if I publish through the Lineage platform, connect the digest to its subscription service. Otherwise set up a simple subscriber list (data/updates/subscribers.json, confirmed opt-in, an unsubscribe link in every email) using an email service I choose. Keep the API key outside the repo, and send nothing until I approve the first issue.\nThen write this week's issue as a preview and tell me to tick Step 6."
+    },
+    {
+      "id": "book",
+      "number": 7,
+      "name": "Write the family book",
+      "summary": "A chapter for each relative, from the current data, assembled into a book with a cover, contents, sources and index.",
+      "button": "Write the book",
+      "inputs": [
+        {
+          "key": "booktitle",
+          "label": "Book title (optional)",
+          "placeholder": "The Ashby Family",
+          "empty": "a title you suggest"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "The book",
+          "path": "data/book/"
+        }
+      ],
+      "prompt": "Write the family book, titled {{booktitle}}, using the Lineage book-writing and chapter-writing skills if they're installed (otherwise follow this).\n- One chapter per relative with enough material (group the thinner ones into family chapters), ordered by generation, oldest first.\n- Each chapter tells their life as a story, in a warm, readable voice, built only from data/relatives.json, the Familypedia pages and the sources, with every fact traceable to a source id. Set each life in its place and time. Use their best photos and documents as plates with captions.\n- Where the record is silent or in conflict, say so in the text; never invent.\n- Front matter (title page, contents, a family tree diagram) and back matter (sources, a list of illustrations, an index of names and places).\n- Save the chapters in data/book/ and build a PDF there. Leave out living people's private details.\nReport the chapters, the thinnest ones and what records would strengthen them. Then tell me to tick Step 7."
+    },
+    {
+      "id": "outreach",
+      "number": 8,
+      "name": "Agentic outreach to the archives",
+      "summary": "Locate the sources for a relative, find the archives that hold the missing records, and have an agent draft the outreach emails. You approve each one before it is sent; then the agent reads the replies, ingests what they send, chases the new leads and thanks the researchers.",
+      "button": "Start the outreach",
+      "inputs": [
+        {
+          "key": "relative",
+          "label": "Target relative",
+          "placeholder": "Start typing a name",
+          "autocomplete": "relatives",
+          "empty": "the relative I name (ask me which one; suggest the direct ancestor with the most missing records)"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Outreach requests",
+          "path": "data/outreach/requests.json"
+        },
+        {
+          "label": "Leads",
+          "path": "data/leads/"
+        }
+      ],
+      "prompt": "Run agentic outreach for {{relative}}.\n1. Email access. Check that you can draft and send from my Gmail (a Google Cloud connection with the Gmail API from Step 1, or a Gmail connector). If neither is available, set up a Gmail MCP server for me: pick a well-maintained open-source one, tell me what it is and why before installing, walk me through its OAuth sign-in on the Google Cloud project from Step 1 (I sign in myself), keep its token outside this repo, and test it by listing my drafts.\n2. Locate sources. From data/ and open searches (archive catalogues, digitized newspapers, open indexes, archive.org, Google Books), list every source we hold for {{relative}} and every salient detail still missing: exact birth, marriage and death dates and places, parents' names, church and burial records, census entries, obituaries and newspaper items, ship and immigration records, naturalization, military service, court or prison records, school records, photographs, and books that mention them. Save anything you can read as a source, with citations.\n3. Find the holders. For each missing detail, find the archive, record office, church, library, historical society or school that holds it, with the correct current contact from their own website, plus their request rules and fees.\n4. Draft the outreach. One short, warm, specific email per institution: who I'm researching and how I'm related, the exact records and details I'm asking for (names, variants, dates, places, reference numbers), what I already have, and an offer to cover reasonable fees. Save each as a Gmail draft and in data/outreach/, and record it in data/outreach/requests.json (institution, contact, person, details requested, status \"draft\", follow-up date 21 days out).\n5. Show me every draft, together, with who it goes to and why. Send only the ones I approve, exactly as approved, then mark them \"sent\". Never pay, fill in payment details or submit web forms; prepare those for me instead.\n6. Report what was sent, what is waiting on me, and when to run the reply check.",
+      "followups": [
+        {
+          "id": "replies",
+          "title": "Process the replies for this relative",
+          "text": "Scan my inbox for replies from the archives and researchers in data/outreach/requests.json for {{relative}} (read nothing else in my inbox).\n1. If they sent data: download every attachment and linked file, archive the originals in data/artifacts/ (and the private Drive folder), transcribe and index them as sources with citations, and link them to {{relative}} and anyone else they name. Add photographs to the gallery with who, where and when. Update the relatives index, the tree, the Familypedia pages and the timeline with every new fact, keeping conflicts side by side.\n2. If the researcher mentions other sources, collections or institutions, list them for me, then start a separate agent to run the same outreach for each (find the holder, draft the request) and show me those drafts before anything is sent.\n3. If the research on their side is finished, draft a polite thank-you that names what they sent and how it helped; send it once I approve.\n4. Update each request's status (answered, closed, waiting), draft one polite nudge for anything past its follow-up date, and report what came in, what changed, and the drafts waiting for me."
+        },
+        {
+          "id": "inbound",
+          "title": "Scan the inbox for any inbound research",
+          "text": "Scan my inbox for any new inbound replies to agentic research outreach: messages from the archives, libraries, churches, record offices, historical societies and researchers in data/outreach/requests.json, or replies to those threads, since the last scan (saved in data/outreach/last_scan.json). Read nothing else in my inbox.\nFor each new one: identify the relative or relatives it concerns; download and index every attachment and photo; archive the originals and upload them to the private Drive folder; add them as sources; then update every family record, sub-record and view associated with those relatives: the relatives index, tree and GEDCOM export, Familypedia pages, timeline, photo gallery and albums, leads, the book chapters they affect (as drafts), and the request statuses. New sources or contacts they mention become drafted outreach for my approval; finished threads get a drafted thank-you. Save the scan time, and report each relative updated and every draft waiting for me."
+        },
+        {
+          "id": "deepen",
+          "title": "Broaden and deepen (go recursive)",
+          "text": "Broaden and deepen the research on {{relative}}. Re-check every open lead in data/leads/ and mark it done, dead or still open. Follow every pointer a lead or a reply gives (a book cited in a book, a collection named in a finding aid, a relative named in an obituary), up to three steps deep. Widen to their parents, spouses, siblings and children, and to every place they lived. Try every name variant and plausible misspelling. Save new finds as sources with citations, update the relatives, the tree and their Familypedia page, and draft outreach for anything new. Report what changed and the single most promising thing to chase next."
+        }
+      ]
+    },
+    {
+      "id": "deploy",
+      "number": 9,
+      "name": "Deploy your Lineage site to Vercel, on your own domain",
+      "summary": "Publish your family's Lineage site (Familypedia pages, tree, gallery, book and weekly updates) to Vercel on a custom domain, with living people and private material left out.",
+      "button": "Deploy",
+      "inputs": [
+        {
+          "key": "domain",
+          "label": "Your domain (optional)",
+          "placeholder": "family.example.com",
+          "empty": "a domain I'll give you (ask me; if I have none, use the free vercel.app address)"
+        },
+        {
+          "key": "access",
+          "label": "Who can see it",
+          "placeholder": "public, or family only (password)",
+          "empty": "family only, behind a password (ask me before making it public)"
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Site build",
+          "path": "data/site/"
+        },
+        {
+          "label": "Deploy record",
+          "path": "data/deploy.json"
+        }
+      ],
+      "prompt": "Deploy my family's Lineage site to Vercel on {{domain}}, visible to {{access}}.\n1. Build. Generate a static site in data/site/ from data/: a home page, the family tree, a Familypedia page per relative, the photo gallery, the book (PDF and web), and the weekly updates with a subscribe form. Use the Lineage site templates (github.com/rexsaurus/Lineage) if they're installed; otherwise build clean static HTML in the Lineage style. Leave out living people's details, data/outreach, data/leads, private correspondence, credentials and anything I've marked private. Show me the list of pages and the people included, and wait for my OK.\n2. Vercel. Check whether the Vercel CLI is installed (install it if not) and whether I'm signed in; if not, have me run `vercel login` myself. Create a Vercel project for this site (ask me which team), deploy a preview first and give me the link.\n3. Access. If it's family only, turn on password protection (or Vercel Authentication) and tell me how to share access. Never make it public without my yes.\n4. Domain. After I approve the preview, deploy to production, add {{domain}} to the project, and tell me exactly which DNS records to create at my registrar (with the values Vercel gives), then check until the domain verifies and HTTPS works. If I have no domain, use the vercel.app address and tell me how to add one later.\n5. Updates. If Step 6 is set up, connect the subscribe form and the weekly digest to the deployed site, with any email key stored as a Vercel environment variable, never in the repo.\n6. Record the project name, URLs, domain and date in data/deploy.json, and tell me how to redeploy after future updates (one command) and how to take the site down."
+    }
+  ]
+}
