@@ -238,6 +238,32 @@ def stop_run(name=None):
         return 200, {"ok": True, "running": False}
 
 
+def deployed_link():
+    """The public address from data/deploy.json (Step 9), if there is one."""
+    try:
+        url = json.loads((ROOT / "data" / "deploy.json").read_text(encoding="utf-8")).get("url", "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+    if not re.match(r"^https://[\w.-]+(/[\w./-]*)?$", url or ""):
+        return ""
+    return f'<p>It is also published at <a href="{url}">{url}</a>.</p>'
+
+
+SITE_PLACEHOLDER = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>My Lineage</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>body{margin:0;background:#F7F3EC;color:#1C1A17;font:17px/1.6 'Public Sans',system-ui,sans-serif}
+main{max-width:640px;margin:12vh auto;padding:0 20px}h1{font:600 34px/1.2 Fraunces,Georgia,serif;margin:0 0 12px}
+a{color:#C96F4A}code{background:#fff;border:1px solid #E0D9CC;border-radius:6px;padding:1px 6px}</style></head>
+<body><main><h1>Your Lineage site isn't built yet</h1>
+<p>This tab is your family's Lineage site, hosted locally at <code>http://localhost:8787/site/</code>. It appears here
+as soon as there is a site in <code>data/site/</code>.</p>
+<p>To build it, run <a href="/#/steps/deploy">Step 9</a> in the console. Its first part builds the site from everything
+in <code>data/</code> (the tree, the Familypedia pages, the gallery, the book and the updates), and you can stop there
+if you only want it on this computer.</p>{deployed}
+<p><a href="/#/steps">Back to the console</a></p></main></body></html>"""
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT / "web"), **kw)
@@ -323,6 +349,33 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_site(self, route):
+        """Your Lineage site, hosted locally: data/site/ (built by Step 9) at /site/."""
+        if route == "/site":
+            self.send_response(301)
+            self.send_header("Location", "/site/")
+            self.end_headers()
+            return
+        base = (ROOT / "data" / "site").resolve()
+        if not (base / "index.html").is_file():
+            return self.send_html(SITE_PLACEHOLDER.replace("{deployed}", deployed_link()))
+        target = (base / route[len("/site/"):]).resolve()
+        if not inside(target, base):
+            self.send_error(403)
+            return
+        if target.is_dir():
+            target = target / "index.html"
+        return self.send_file(target)
+
+    def send_html(self, html):
+        data = html.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
 
@@ -475,6 +528,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_file(target)
             self.send_error(403, "Add this folder to material_folders in config.json to open its files here.")
             return
+        if route == "/site" or route.startswith("/site/"):
+            return self.send_site(route)
         for prefix, base in PUBLIC.items():
             if route.startswith(prefix):
                 target = (base / route[len(prefix):]).resolve()
