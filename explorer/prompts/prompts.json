@@ -190,16 +190,16 @@
     {
       "id": "outreach",
       "number": 8,
-      "name": "Find what's missing and reach out to the archives",
-      "summary": "For each relative, work out which records are still missing, search for them, and draft requests to every archive, church, library and record office that might hold them.",
-      "button": "Find and reach out",
+      "name": "Agentic outreach to the archives",
+      "summary": "Locate the sources for a relative, find the archives that hold the missing records, and have an agent draft the outreach emails. You approve each one before it is sent; then the agent reads the replies, ingests what they send, chases the new leads and thanks the researchers.",
+      "button": "Start the outreach",
       "inputs": [
         {
           "key": "relative",
-          "label": "Relative (leave blank for everyone)",
+          "label": "Target relative",
           "placeholder": "Start typing a name",
           "autocomplete": "relatives",
-          "empty": "every relative, starting with the direct line"
+          "empty": "the relative I name (ask me which one; suggest the direct ancestor with the most missing records)"
         }
       ],
       "outputs": [
@@ -212,17 +212,22 @@
           "path": "data/leads/"
         }
       ],
-      "prompt": "Find the missing records for {{relative}} and reach out for them. Use one agent per relative where you can.\n1. Gap check. For each person, list which of these we hold, which are missing, and which are impossible: birth certificate and birth record, baptism and church records, marriage certificate, death certificate and death record, burial, census entries, newspaper clippings (birth, marriage, obituary, local news), ship and passenger records, immigration and naturalization, military records, prison and court records, school and academic records, books that might mention them.\n2. Search openly first: archives' online catalogues, digitized newspapers, open indexes, books on archive.org and Google Books. Save anything you can read as a source, with citations.\n3. For everything still missing, find who holds it (town clerk, county or provincial archive, diocese, parish, library local-history room, historical society, school, court, national archives) and the correct current contact from their own website, plus their rules and fees.\n4. Draft one warm, specific outreach email per institution: who I'm researching, the exact records, names, dates and places to search, what I already have, and an offer to cover fees. Save them as drafts in my email and in data/outreach/; don't send anything until I approve the list. Prepare forms, but don't submit or pay.\n5. Record every request in data/outreach/requests.json (institution, contact, records asked for, person, status, follow-up date 21 days out) and every remaining lead in data/leads/<person id>.json.\nReport the gaps by person, what you found online, and the drafts to approve. Then tell me to tick Step 8.",
+      "prompt": "Run agentic outreach for {{relative}}.\n1. Email access. Check that you can draft and send from my Gmail (a Google Cloud connection with the Gmail API from Step 1, or a Gmail connector). If neither is available, set up a Gmail MCP server for me: pick a well-maintained open-source one, tell me what it is and why before installing, walk me through its OAuth sign-in on the Google Cloud project from Step 1 (I sign in myself), keep its token outside this repo, and test it by listing my drafts.\n2. Locate sources. From data/ and open searches (archive catalogues, digitized newspapers, open indexes, archive.org, Google Books), list every source we hold for {{relative}} and every salient detail still missing: exact birth, marriage and death dates and places, parents' names, church and burial records, census entries, obituaries and newspaper items, ship and immigration records, naturalization, military service, court or prison records, school records, photographs, and books that mention them. Save anything you can read as a source, with citations.\n3. Find the holders. For each missing detail, find the archive, record office, church, library, historical society or school that holds it, with the correct current contact from their own website, plus their request rules and fees.\n4. Draft the outreach. One short, warm, specific email per institution: who I'm researching and how I'm related, the exact records and details I'm asking for (names, variants, dates, places, reference numbers), what I already have, and an offer to cover reasonable fees. Save each as a Gmail draft and in data/outreach/, and record it in data/outreach/requests.json (institution, contact, person, details requested, status \"draft\", follow-up date 21 days out).\n5. Show me every draft, together, with who it goes to and why. Send only the ones I approve, exactly as approved, then mark them \"sent\". Never pay, fill in payment details or submit web forms; prepare those for me instead.\n6. Report what was sent, what is waiting on me, and when to run the reply check.",
       "followups": [
+        {
+          "id": "replies",
+          "title": "Process the replies for this relative",
+          "text": "Scan my inbox for replies from the archives and researchers in data/outreach/requests.json for {{relative}} (read nothing else in my inbox).\n1. If they sent data: download every attachment and linked file, archive the originals in data/artifacts/ (and the private Drive folder), transcribe and index them as sources with citations, and link them to {{relative}} and anyone else they name. Add photographs to the gallery with who, where and when. Update the relatives index, the tree, the Familypedia pages and the timeline with every new fact, keeping conflicts side by side.\n2. If the researcher mentions other sources, collections or institutions, list them for me, then start a separate agent to run the same outreach for each (find the holder, draft the request) and show me those drafts before anything is sent.\n3. If the research on their side is finished, draft a polite thank-you that names what they sent and how it helped; send it once I approve.\n4. Update each request's status (answered, closed, waiting), draft one polite nudge for anything past its follow-up date, and report what came in, what changed, and the drafts waiting for me."
+        },
+        {
+          "id": "inbound",
+          "title": "Scan the inbox for any inbound research",
+          "text": "Scan my inbox for any new inbound replies to agentic research outreach: messages from the archives, libraries, churches, record offices, historical societies and researchers in data/outreach/requests.json, or replies to those threads, since the last scan (saved in data/outreach/last_scan.json). Read nothing else in my inbox.\nFor each new one: identify the relative or relatives it concerns; download and index every attachment and photo; archive the originals and upload them to the private Drive folder; add them as sources; then update every family record, sub-record and view associated with those relatives: the relatives index, tree and GEDCOM export, Familypedia pages, timeline, photo gallery and albums, leads, the book chapters they affect (as drafts), and the request statuses. New sources or contacts they mention become drafted outreach for my approval; finished threads get a drafted thank-you. Save the scan time, and report each relative updated and every draft waiting for me."
+        },
         {
           "id": "deepen",
           "title": "Broaden and deepen (go recursive)",
           "text": "Broaden and deepen the research on {{relative}}. Re-check every open lead in data/leads/ and mark it done, dead or still open. Follow every pointer a lead or a reply gives (a book cited in a book, a collection named in a finding aid, a relative named in an obituary), up to three steps deep. Widen to their parents, spouses, siblings and children, and to every place they lived. Try every name variant and plausible misspelling. Save new finds as sources with citations, update the relatives, the tree and their Familypedia page, and draft outreach for anything new. Report what changed and the single most promising thing to chase next."
-        },
-        {
-          "id": "replies",
-          "title": "Ingest the replies",
-          "text": "Check my email for replies from the institutions in data/outreach/requests.json (nothing else in my inbox). Save attachments as artifacts, add them as sources (transcribed), update the relatives, tree, Familypedia pages and photos they affect, update each request's status, and draft a warm thank-you that names what they sent. Draft one polite nudge for any request past its follow-up date, then mark it dormant if it's already been nudged. Report what came in and the drafts to approve."
         }
       ]
     },
