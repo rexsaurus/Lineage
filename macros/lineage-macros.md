@@ -55,6 +55,11 @@ the content was built from. A change is never processed twice.
    reported, never hidden. One person failing never fails the run.
 9. **Public output** (posts, digest, site) always passes the privacy filter (section 5). Private output (the report)
    can say anything, but it stays off the public site.
+10. **Data first, views second.** Chapters, Familypedia pages, the book PDF, the site and the storage mirrors are all
+    views of the project's data (transcripts, facts, dossiers, `data/`, photos). Fix a name, date or caption in the
+    data and rebuild the views (the `lineage-sync` skill); never patch a built site or PDF by hand.
+11. **Outreach is drafts-only by default.** Nothing is sent unless `outbound_mode = send` and the tier table in 4.4
+    allows it. Every draft's id goes into the private report so the owner can find and approve it.
 
 ## 3. Project state (files, no database)
 
@@ -89,7 +94,9 @@ correspondence rows that name them. Each content item records the hash it was bu
    owner" item.
 3. Run `pursue-leads` on that day's new leads.
 4. Run `update-person` for every dirty person, then for up to 2 stale people (oldest `last_hydrated` first, more than
-   14 days old), within `max_people` and `max_minutes`.
+   14 days old), within `max_people` and `max_minutes`. Living people are not refreshed by the stale rotation (only
+   when the owner asks). A run that is interrupted before it writes anything leaves the person where they were, first
+   in line for the next run.
 5. Run `handle-correspondence`.
 6. Run `sync-storage`.
 7. Collect the to-dos: requests past their follow-up date (21 days after sending, or the institution's own stated
@@ -105,12 +112,33 @@ personal finance).
 
 1. Export new messages since the last scan to the archived mail folder (original message plus an `INDEX.csv` row). Skip
    drafts.
+   - **The query is built from the catalogue** (every correspondent's domain and address). A long query is split into
+     chunks to keep each search short; run **every** chunk and merge the results. Reading only the first chunk silently
+     misses most correspondents.
+   - **Self-sent and automated mail** (newsletters, job alerts, receipts) is not research: skip it unread unless the
+     owner forwarded it as a source.
+   - **If the export fails** (an expired login, `invalid_grant`, a revoked token): don't guess. Read the mail through
+     another authorised route if the project has one (for example a mail connector), using the same query and all of
+     its chunks, and say so in the report. Make re-authorising a "needs owner" item with the exact command or steps,
+     and ask the owner to check it signed in to the **project's research account**, not another one. Then archive
+     the messages that were read by the fallback once the export works again.
+   - **Never move the last-scan marker forward when the export failed.** Leave it at the last good scan (or put it
+     back) so the next run catches up.
 2. Extract the attachments (never overwriting) and list each one by kind: image, PDF or other.
 3. For each new inbound message:
    - classify it: data shared, acknowledgement, question, fee or quote, or noise;
    - link it to the people it concerns;
    - pull out any recommended sources as leads.
 4. Mark the people it concerns dirty, with the reason `email:<message id>`.
+5. **Check the catalogue's addresses against reality.** An institution often replies from a different domain than the
+   one it was written to (a parent university domain, a help-desk service, a staff member's own address). A reply from a
+   domain the catalogue doesn't list is invisible to every later scan. So, on each run:
+   - when a new inbound message matches a correspondent by name or thread but not by domain, add the real domain to
+     the catalogue row;
+   - once a week, search the mail for each open request's institution **by name** (not only by address) and for
+     replies on the threads in the sent log, and add any domain that was missing;
+   - report replies found late this way ("found late: 2 replies, domain missing from the catalogue") so nothing that
+     depended on them is left stale.
 
 **Output:** new messages, new files, new leads, and the threads that need a reply.
 
@@ -164,6 +192,13 @@ The tier decides the behaviour:
 | anything with money, orders, forms, terms, or the owner's address or phone | never; becomes a "needs owner" item | never |
 
 Never reply to automated or marketing mail. Log every draft and every message sent in the sent log.
+
+**Follow-ups:** a request with no answer gets at most `nudges` follow-ups (default 1, from `MACROS.local.md`), each
+after the follow-up date in 4.1 step 7. After the last nudge the request is marked dormant in the catalogue and leaves
+the to-do list; a reply reopens it.
+
+**Catalogue hygiene:** when a reply answers a request, close its catalogue row (answered, date, what came back) in the
+same run. Stale "waiting" rows produce false follow-up drafts.
 
 ### 4.5 `pursue-leads`
 Run each open lead (a recommended archive, collection, book, site or person) through the source search and
@@ -268,6 +303,7 @@ not contain:
 ## 6. Owner settings (in `MACROS.local.md`)
 
 - `outbound_mode` (`draft` | `send`).
+- `nudges`: follow-ups before an unanswered request goes dormant (default 1).
 - The weekly digest: on or off, its weekday, and whether quiet weeks are skipped.
 - The daily run time.
 - Limits: `max_people`, lead depth, minutes.

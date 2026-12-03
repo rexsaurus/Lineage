@@ -9,6 +9,21 @@ marks those stories stale rather than regenerating them.
 
 **Alters generated stories: no.** Dashboard and snapshot only.
 
+- **Research loop learnings** (`macros/lineage-macros.md`, from months of daily runs on a working project):
+  `scan-email` runs every chunk of a split correspondent query; falls back to another authorised mail route with the
+  same query when the export login has expired, and makes re-authorising (into the project's research account) a
+  "needs owner" item; never moves the last-scan marker forward after a failed export; skips self-sent and automated
+  mail; and checks the catalogue's addresses against the domains replies really come from, so a reply from an
+  unlisted domain is caught (and reported as found late) instead of being missed by every later scan. New rules:
+  data first, views second (never patch a built site or PDF), and outreach drafts-only by default with every draft id
+  in the private report. `handle-correspondence` gets a `nudges` setting (default 1 follow-up, then dormant) and
+  closes answered catalogue rows in the same run. The stale rotation skips living people; an interrupted person keeps
+  their place in line.
+- **`lineage-sync` skill**: one body of data, many views. After any change it says which view to rebuild with which
+  `make` target (story PDFs, edition, R2, Drive, posts, site and changelog), and that a view is never edited by hand.
+- **`docs/PROMPTS.md`**: thirty everyday prompts (run the work, mail, research a person, stories and photos, the
+  platform), merged from the prompts used most on a working project.
+
 - **Subscriptions.** New subscribers get one email per post when it is published. Existing subscribers stay on the Monday digest until they change it. Sign in with Google or an emailed link. Manage my subscription covers frequency, pause, unsubscribe, a new address and delete. The owner is told when someone subscribes or unsubscribes. The book home page does not show Subscribe; the header button and the Updates tab on `/lineage` do. Continue with Google is a white secondary button.
 - **A first name inside someone else's name no longer tags a relative**: "John" in "John Carmack", "James" in "Mary St. James",
   "William" in "William H. Bristol". A one-word person's name counts only standing alone, or followed by initials and
