@@ -157,7 +157,7 @@ async function editSource(path, focus){
     <div class="grid two">
       <div><label>What is this?</label><input type="text" id="ed-what" value="${esc((m.fields||{}).what||'')}" placeholder="Back of a photo, Mom's handwriting"></div>
       <div><label>Who is in it / by it?</label><input type="text" id="ed-who" value="${esc((m.fields||{}).who||'')}" placeholder="Aunt May, writing to Ruth"></div>
-      <div><label>What is it about?</label><input type="text" id="ed-about" value="${esc((m.fields||{}).about||'')}" placeholder="The farm after Homer died"></div>
+      <div><label>What is it about?</label><input type="text" id="ed-about" value="${esc((m.fields||{}).about||'')}" placeholder="The farm after Anders died"></div>
       <div><label>Where did it come from?</label><input type="text" id="ed-prov" value="${esc((m.fields||{}).provenance||'')}" placeholder="Aunt Ruth's album, scanned 2019"></div></div>
     <label style="margin-top:10px">Notes</label><textarea id="ed-notes" rows="3">${esc(m.notes||'')}</textarea>
     <label class="toggle"><input type="checkbox" id="ed-drive" ${m.store_in_drive?'checked':''} ${m.drive_connected?'':'disabled'}><div><b>Store in Google Drive</b><span>${m.drive_connected?'Uploads under a folder for its kind, with the accepted name.':'Connect Google Drive in Settings → Connectors. The file is fully usable locally either way.'}</span></div></label>

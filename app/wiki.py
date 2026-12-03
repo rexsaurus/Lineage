@@ -4,7 +4,7 @@ An article written this way replaces the article Lineage would otherwise derive 
 reads like an encyclopedia entry: infobox, lead, sections, numbered references. The same renderer feeds the
 Familypedia view and any static site built from the project (link targets are passed in by the caller).
 
-    art = load(project_root, "Kingsley Perry")            # by the family-tree name, or None
+    art = load(project_root, "Anders Calder")             # by the family-tree name, or None
     html = render(art, person_href, chapter_href, file_url)
 """
 import html as _html

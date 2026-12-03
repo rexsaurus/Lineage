@@ -11,12 +11,16 @@ mkdir -p "$PROJECT"/{audio,transcript,facts/records,content/units,data,chapters,
 cp "$ROOT/skills/interview-transcriber/assets/book.yaml" "$PROJECT/book.yaml"
 cp "$ROOT/templates/project/CLAUDE.md" "$PROJECT/CLAUDE.md"
 cp "$ROOT/templates/project/gitignore" "$PROJECT/.gitignore"
-cp "$ROOT/templates/project/Makefile" "$PROJECT/Makefile"
+# The Lineage checkout this project was made from (the project Makefile falls back to its
+# bin/lineage until the pinned release is installed under ~/.lineage/releases).
+CHECKOUT="$(cd "$ROOT/../.." && pwd)"
+[[ -x "$CHECKOUT/bin/lineage" ]] || CHECKOUT=""
+sed "s|@LINEAGE_CHECKOUT@|$CHECKOUT|" "$ROOT/templates/project/Makefile" > "$PROJECT/Makefile"
 mkdir -p "$PROJECT/local-overrides"
 printf '# local-overrides\n\nThings genuinely specific to this project (a one-off story template, a caption convention\nnobody else would want). Everything else is platform and belongs in the Lineage repo.\n' > "$PROJECT/local-overrides/README.md"
 VERSION="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['version'])" "$ROOT/.claude-plugin/plugin.json")"
 COMMIT="$(git -C "$ROOT" rev-list -n1 "v$VERSION" 2>/dev/null || true)"
-printf '{\n  "lineage": "%s",\n  "tag": "v%s",\n  "commit": "%s",\n  "source": "git@github.com:rexsaurus/Lineage.git",\n  "stale_on_update": []\n}\n' "$VERSION" "$VERSION" "$COMMIT" > "$PROJECT/lineage.lock"
+printf '{\n  "lineage": "%s",\n  "tag": "v%s",\n  "commit": "%s",\n  "source": "https://github.com/rexsaurus/Lineage.git",\n  "stale_on_update": []\n}\n' "$VERSION" "$VERSION" "$COMMIT" > "$PROJECT/lineage.lock"
 ln -sfn "$ROOT/skills" "$PROJECT/.claude/skills"
 cp "$ROOT"/book/front/*.typ "$PROJECT/book/front/"
 mkdir -p "$PROJECT/dossiers" "$PROJECT/research"

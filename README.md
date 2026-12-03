@@ -215,25 +215,42 @@ Drive, GitHub, Anthropic, OpenAI, ElevenLabs, and the agent CLI the built-in ter
 
 ## Try it in 60 seconds
 
-No recordings, no models and no accounts needed.
+No recordings, no models and no accounts needed. You need **Python 3.11 or newer** (CI runs
+3.12), `make`, `git` and **[Typst](https://github.com/typst/typst#installation)**:
+
+| System | Install Typst |
+|---|---|
+| macOS | `brew install typst` |
+| Linux | your package manager (e.g. `pacman -S typst`, `apk add typst`), `cargo install --locked typst-cli`, or the release binary from [github.com/typst/typst/releases](https://github.com/typst/typst/releases) on your `PATH` |
+| Windows | run Lineage inside [WSL](https://learn.microsoft.com/windows/wsl/install) and install Typst there as on Linux (the dashboard's terminal needs a Unix system); `winget install --id Typst.Typst` installs it for Windows itself |
 
 ```bash
 git clone https://github.com/rexsaurus/Lineage.git
 cd Lineage
-make install         # Python tools; needs typst (brew install typst)
+make install         # a Python virtualenv in .venv with the build tools; checks for typst
 make demo            # the dashboard, on a scratch copy of the demo lineage
 ```
 
-`make demo` opens the dashboard on the Calders at http://127.0.0.1:8777. Everything in the
-tour above is clickable. `make sample` builds the sample book PDF from the same invented
-family (see below).
+`make demo` builds the sample, copies the demo lineage to a fresh temporary folder (the
+committed copy in `examples/demo-lineage` is never touched) and opens the dashboard on the
+Calders at **http://127.0.0.1:8777** (port 8777; set `LINEAGE_PORT` to use another). Stop it
+with Ctrl-C. Everything in the tour above is clickable. `make sample` builds the sample book
+PDF from the same invented family (see below).
 
-To start your own lineage:
+### Your own lineage
 
 ```bash
-make new PROJECT="$HOME/lineages/our-family"   # its own folder and its own (private) repo
-cd "$HOME/lineages/our-family" && make dashboard
+make new PROJECT="$HOME/lineages/our-family"   # its own folder, ready to be its own (private) repo
+cd "$HOME/lineages/our-family"
+make dashboard                                  # the dashboard on your lineage, http://127.0.0.1:8777
 ```
+
+The new lineage is pinned (in `lineage.lock`) to the release of the checkout you made it
+from. Until that release is installed under `~/.lineage/releases/`, `make dashboard` runs the
+dashboard from this checkout. `make update-lineage TO=<tag> APPLY=1` installs the pinned
+release (`make lineage-version` names the tag), downloaded over HTTPS from
+github.com/rexsaurus/Lineage; set `LINEAGE_SOURCE` to a fork's URL or a local clone to install
+from there instead. Then add material from the dashboard, or open Claude Code in the folder.
 
 ---
 
@@ -334,8 +351,8 @@ inventions, human gates, versioning). See [docs/FACTORY.md](docs/FACTORY.md).
 
 - Whatever the family has: recordings in any common audio or video format, scans,
   photographs, letters, documents.
-- A Mac or Linux machine with ffmpeg, Typst and Python. Transcription runs locally on CPU,
-  faster on an NVIDIA GPU (`make install-transcribe`).
+- A Mac or Linux machine (on Windows, WSL) with Python 3.11+, Typst and ffmpeg. Transcription
+  runs locally on CPU, faster on an NVIDIA GPU (`make install-transcribe`).
 - A free Hugging Face token, only to download the speaker-labelling model, which then runs on
   your machine.
 - A Claude subscription for Claude Code, which does the research and the writing.

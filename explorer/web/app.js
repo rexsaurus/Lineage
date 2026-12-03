@@ -69,7 +69,7 @@
     state.artifacts = (art && art.artifacts) || [];
     state.books = (bk && bk.books) || [];
     const n = state.people.length, m = state.sources.length;
-    $('#datastatus').textContent = n || m ? `${n} relatives · ${m} sources · ${state.photos.length} photos` : 'Not set up yet: start with Step 1';
+    $('#datastatus').textContent = n || m ? [[n,'relative'],[m,'source'],[state.photos.length,'photo']].map(([k,w])=>`${k} ${w}${k===1?'':'s'}`).join(' · ') : 'Not set up yet: start with Step 1';
   }
   async function leadsFor(id) {
     if (!(id in state.leads)) state.leads[id] = await getJSON(`/data/leads/${encodeURIComponent(id)}.json`);
